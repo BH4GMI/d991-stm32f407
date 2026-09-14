@@ -1,0 +1,126 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 58 Oct.2007 
+ 
+REFERENCE APPLICATIONS 
+MICROPROCESSOR INTERFACE 
+In Case of Interfacing with 6800-series (PS = “H”, C86 = “H”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 31. Interfacing with 6800-series (PS = “H”, C86 = “H”) 
+ 
+ 
+In Case of Interfacing with 8080-series (PS = “H”, C86 = “L”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 32. Interfacing with 8080-series (PS = “H”, C86 = “H”) 
+ 
+ 
+In Case of Serial Interface (PS = “L”, C86 = “L”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+6800-Series 
+MPU 
+CS1B 
+CS2 
+A0 
+RDB(E) 
+WRB(RW) 
+DB0 to DB7 
+RESETB 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+E 
+RW 
+DB0 to DB7 
+RESETB 
+      V
+DD 
+      VDD
+IST3020 
+ 
+ 
+ 
+8080-Series 
+MPU 
+CS1B 
+CS2 
+A0 
+RDB(E) 
+WRB(RW) 
+DB0 to DB7 
+RESETB 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+RDB 
+WRB 
+DB0 to DB7 
+RESETB 
+      V
+SS 
+      VDD
+IST3020 
+ 
+ 
+ 
+MPU 
+CS1B 
+CS2 
+A0 
+DB7(SID) 
+DB6(SCLK) 
+RESETB 
+DB0 to DB5 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+SID 
+SCLK 
+RESETB 
+ V
+DD OR VSS 
+VDD OR VSS 
+                VSS 
+IST3020 

@@ -1,0 +1,28 @@
+# build artifacts / disposable trees (see AGENTS.md 与 docs/PROJECT_STRUCTURE.md)
+build/
+dist/
+tmp/
+rust/target/
+pc_simulator/build*/
+pc_simulator/qemu/tools/
+pc_simulator/external/
+driver/tests/build*/
+driver/tests/Testing/
+keil_project/gcc_ninja*/
+keil_project/gcc_build/
+keil_project/gcc_lcd_test*/
+keil_project/Objects/
+keil_project/Listings/
+keil_project/Objects_LCD_TEST/
+keil_project/Listings_LCD_TEST/
+keil_project/*.log
+keil_project/*.uvguix.*
+__pycache__/
+*.pyc
+cmsis5.zip
+*.exe
+.quarantine/
+_quarantine_D991_P3/
+
+# Maintainer-local workspace instructions; not part of the published repository
+AGENTS.md

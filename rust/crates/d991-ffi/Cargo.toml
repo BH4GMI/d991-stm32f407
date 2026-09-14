@@ -1,0 +1,14 @@
+[package]
+name = "d991-ffi"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+d991-engine = { path = "../d991-engine" }
+d991-storage = { path = "../d991-storage" }
+d991-vm = { path = "../d991-vm" }
+d991-ui = { path = "../d991-ui" }
+
+[lib]
+name = "d991_ffi"
+crate-type = ["staticlib", "rlib"]

@@ -1,0 +1,56 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 41 Oct.2007 
+Set Static Indicator State 
+Consists of two bytes instruction. The first byte instruction (set Static Indicator mode) enables the second 
+byte instruction (set Static Indicator register) to be valid. The first byte sets the Static Indicator ON / OFF. 
+When it is ON, the second byte updates the contents of Static Indicator register without issuing any other 
+instruction and this Static Indicator state is released after setting the data of indicator register. 
+ 
+The 1
+st instruction : Set Static Indicator Mode (NO / OFF) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 1 0 SM 
+SM = 0 : static indicator OFF 
+SM = 1 : static indicator ON 
+ 
+The 2nd instruction : Set Static Indicator Register 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 × × × × × × S1 S0 
+ 
+S1 S0 Status of static indicator output 
+0 0 OFF 
+0 1 ON (about 0.5 second blinking) 
+1 0 ON (about 1.0 second blinking) 
+1 1 ON (always ON) 
+ 
+ 
+Power Save 
+This command makes the static indicator enter t he power save mode and can greatly reduce the power 
+consumption. The power save mode consists of the sleep and stand-by mode. The operating mode before 
+the display data and power save activation is held in the sleep and stand-by modes, and the display data 
+RAM can also be accessed from the MPU. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 0 0 SAV 
+SAV = 0 : stand-by mode 
+SAV = 1 : sleep mode 
+ 
+z Stand-by mode 
+This command stops the operation of the duty LCD display system and operations only the static drive 
+system for indicators. Consequently the minimum curre nt consumption required fo r the static drive is 
+obtained. The internal state in the stand-by mode is as follows: 
+(1) The LCD power supply circuit is stopp ed. The oscillator circuit is operated. 
+(2) The duty drive system liquid crystal drive circuit is stopped and the segment and common drivers 
+output the V
+SS level. The static drive system is operated. 
+ 
+z Sleep mode 
+This command stops all the operations of LCD display systems, and can reduce the power consumption 
+approximate to the static current w hen they are not accessed from MPU.  The internal state in the sleep 
+mode is as follows: 
+(3) The oscillator circuit and the LCD power supply circuit are stopped. 
+(4) All liquid crystal drive circuit is stopped and the segment and common drivers output the VSS level. 
+ 
+※ The instruction or data is written must be waiting for 100ms after power save completed. 
+ 

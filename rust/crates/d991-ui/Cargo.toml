@@ -1,0 +1,8 @@
+[package]
+name = "d991-ui"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "d991_ui"
+crate-type = ["rlib"]

@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/d991-engine",
+    "crates/d991-storage",
+    "crates/d991-vm",
+    "crates/d991-ui",
+    "crates/d991-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+# C 行为基线:整数按 C 环绕语义(无溢出 panic),与 calculator_engine.c 等被替换
+# 实现保持一致。优化级别与固件 C 构建的 -O3 对齐。
+# panic=abort:unwind 平台上 no_std 静态库的必要条件(C 侧从不向 Rust 展开);
+# 仅影响 release 构建,cargo test 使用的 dev profile 不受影响。
+[profile.release]
+opt-level = 3
+overflow-checks = false
+lto = false
+panic = "abort"
+
+[profile.dev]
+overflow-checks = false

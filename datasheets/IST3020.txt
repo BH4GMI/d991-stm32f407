@@ -1,0 +1,4182 @@
+CONFIDENTIAL
+文件編號 DOC# 
+ IST-RD-0049 
+版次 Rev 
+007 
+ Title 
+IST3020 Specification 
+224X65 STN-LCD Driver 
+生效日期 Effective Date :  
+10/16/2007 
+ 
+This document is the exclusive property of IST (Integrated Solutions Technology, Inc.) and shall 
+not be reproduced or copied or transformed to any other format without prior permission of IST 
+本資料為 聯合聚晶 專有之財產, 非經許可, 不得複製, 翻印或轉變成其他形式使用. 
+ 
+Page 0- 1 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ Specification  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Written by    
+Department 
+Written by / Date Approved by QRA Manager Issued by D.C.C. 
+Research 
+& 
+Development 
+Shyang Tseng 
+10/16/2007 
+Bonnie Lee 
+10/16/2007 
+Allan Haung 
+10/16/2007 
+ 
+Controlled by DCC 
+Copy List 
+Code Name 100 200 300 400 500 600 700 
+HR S/M  MFG R&D CH QRA MIS Dept. -- -- -- 3 3 3 -- 
+ 
+CONFIDENTIAL
+文件編號 DOC# 
+ IST-RD-0049 
+版次 Rev 
+007 
+ Title 
+IST3020 Specification 
+224X65 STN-LCD Driver 
+生效日期 Effective Date :  
+10/16/2007 
+ 
+This document is the exclusive property of IST (Integrated Solutions Technology, Inc.) and shall 
+not be reproduced or copied or transformed to any other format without prior permission of IST 
+本資料為 聯合聚晶 專有之財產, 非經許可, 不得複製, 翻印或轉變成其他形式使用. 
+ 
+Page 0- 2 
+ 
+ 
+文件變更履歷頁 
+Document Change History  
+版次  
+Rev. 
+變更項次 
+Change Items# 
+變更內容簡述 
+Change Description 
+變更依據文件號碼 
+ECN # 
+生效日期 
+Eff. Date 
+001 -- New Release E07060011 07/25/2006 
+Page18 Figure error 
+Page41 Command “Power Save” decode error 
+Page46 Add “Built-in Oscillator ON” 
+002 
+Page47 Figure23 change 
+E12060017 12/13/2006 
+Page11 
+PS=“L”DB0 to DB5 must be fixed to either 
+“H” or “L” 003 
+Page12 I/O PIN ITO Resister Limitation 
+E01070012 01/17/2007 
+004 -- 
+Modify oscillator frequency range (17.6 ~ 
+26.4 KHz) 
+E04070025 04/30/2007 
+Page5,9,12,50,51 Change pin “VDD” to “VDD1” and “VDD2”
+Page5,9,12 Change pin “VSS” to “VSS1” and “VSS2” 
+Page 47 SGS Select→ADC Select 
+CMS Select→SHL Select 
+005 
+Page 62 Add example of IST3020 ITO connection 
+E09070008 09/27/2007 
+Page 45 Change Standby current 10uA to 30uA 
+006 Page 52 Modify OTP write flow, add programming 
+wait tome 1ms 
+E10070008 10/09/2007 
+Page 9 Power VPP voltage 6.5 +/- 0.25 
+Page 11 DB5~0 must be fix Vdd or Vss in serial 
+mode 
+Page 18 Modify Figure.6 when SHL=1,COM 
+direction reverse  
+Page 41,42 The data is written must be waiting for 
+100ms after power save completed 
+007 
+Page 43 
+Add new command “extern capacitor 
+E10070012 10/16/2007 
+CONFIDENTIAL
+文件編號 DOC# 
+ IST-RD-0049 
+版次 Rev 
+007 
+ Title 
+IST3020 Specification 
+224X65 STN-LCD Driver 
+生效日期 Effective Date :  
+10/16/2007 
+ 
+This document is the exclusive property of IST (Integrated Solutions Technology, Inc.) and shall 
+not be reproduced or copied or transformed to any other format without prior permission of IST 
+本資料為 聯合聚晶 專有之財產, 非經許可, 不得複製, 翻印或轉變成其他形式使用. 
+ 
+Page 0- 3 
+ 
+ 
+discharge” 
+Page 47 Modify the flow-chart of power save mode, 
+insert wait time 100ms and discharge 
+function  
+ 
+Page 34,42 Add note of re-write display ram data before 
+display on or power save  
+  
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 1 Oct.2007 
+INTRODUCTION 
+The IST3020 is a single chip driver & controller LSI for graphic dot-matrix liquid crystal display systems. This 
+chip can be connected directly to a microprocessor, accepts serial or 8-bit parallel display data from the 
+microprocessor, stores the display data in an on-chip display data RAM of 65 x 256 bits and generates a liquid 
+crystal display drive signal independent of the microprocessor. It provides a high-flexible display section due to 
+1-to-1 correspondence between on-chip display data RAM bits and LCD panel pixels. It contains 65 common 
+driver circuits and 224 segment driver circuits, so that a single chip can drive a 65 x 224 dot display. And the 
+capacity of the display can be increased through the use of master/slave multi-chip structures. 
+The chip is able to minimize power consumption because it performs display data RAM read / write operation 
+with no external operation clock. In addition, because it contains power supply circuits necessary to drive liquid 
+crystal, which is a display clock oscillator circuit, high performance voltage converter circuit, high-accuracy 
+voltage regulator circuit, low power consumption voltage divider resistors and OP-Amp for liquid crystal driver 
+power voltage, it is possible to make the lowest power consumption display system with the fewest 
+components for high performance portable systems. 
+FEATURES 
+Display Driver Output Circuits 
+- 65 common outputs / 224 segment outputs 
+On-chip Display Data RAM 
+- Capacity : 65 x 256 = 16,640 bits 
+- RAM bit data “1”: a dot of display is illuminated. 
+- RAM bit data “0”: a dot of display is not illuminated. 
+Microprocessor Interface  
+- High-speed 8-bit parallel bi-directional interface with 6800-series or 8080-series 
+- Serial interface (only write operation) available 
+Various Function Set 
+- Display ON / OFF, set initial display line, set page address, set column address, read status, write / read 
+display data, select segment driver output, reverse display ON / OFF, entire display ON / OFF, select LCD 
+bias, set/reset modify-read, select  common driver output, control display power circuit, select internal 
+regulator resistor ratio for V0 voltage regulation, elec tronic volume, set static indicator state, power save, 
+n-line reversal driver, built-in oscillator circuit ON / OFF. 
+- H/W and S/W reset available  
+- Static drive circuit equipped internally for indicators with 4 flashing modes 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 2 Oct.2007 
+ 
+Built-in Analog Circuit 
+- On-chip oscillator circuit for display clock (external clock can also be used) 
+- High performance voltage converter (with booster ratios of x2, x3, and x4, where the step-up reference 
+voltage can be used externally) 
+- High accuracy voltage regulator (temperature coefficient : -0.05% / ℃ or external input) 
+- Electronic contrast control function (64 steps) 
+- High performance voltage follower (V1 to V4 voltage divider resistors and OP-Amp for increasing drive 
+capacity) 
+On-chip Display Data RAM 
+- Supply voltage (V DD) : 2.4 to 3.6 V 
+- LCD driving voltage (V LCD = V0 – VSS) : 4.5 to 15.0 V 
+Low Power Consumption 
+- Operating power : 40µA typical. (condition : V
+DD = 3V, x4 boosting (VCI is VDD), V0 = 11V, internal power 
+supply ON, display OFF and normal mode is selected) 
+- Standby power : 10µA maximum. (during power save[standby] mode) 
+Operating Temperatures 
+- Wide range of operating temperatures : -40 to 85 ℃ 
+CMOS Process 
+Package Type 
+- Gold bumped chip 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 3 Oct.2007 
+ 
+BLOCK DIAGRAM 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+PAGE 
+ADDRESS 
+CIRCIUT 
+DISPLAY DATA RAM 
+65×256=16,640 Bits 
+I/O 
+BUFFER
+ 
+LINE 
+ADDRESS
+CIRCIUT
+COLUMN ADDRESS 
+CIRCUIT 
+DISPLAY DATA 
+CONTROL CIRCUIT 
+COMMON OUTPUT 
+CONTROL CIRCUIT 
+DISPLAY 
+TIMING 
+GENERATOR 
+CIRCUIT 
+OSCILLATOR 
+ 
+STATUS REGISTER 
+BUS HOLDER 
+INSTRUCTION REGISTER 
+INSTRUCTION REGISTER 
+MPU INTERFACE (PARALLEL & SERIAL) 
+V / F 
+CIRCUIT 
+V / R 
+CIRCUIT 
+V / C 
+CIRCUIT 
+33 COMMON
+DRIVER 
+CIRCUITS
+33 COMMON 
+DRIVER 
+CIRCUITS 
+224 SEGMENT 
+DRIVER CIRCUITS 
+COMS 
+COM63 
+COM32 
+SEG223 
+SEG222 
+SEG221 
+SEG2 
+SEG1 
+SEG0 
+COM31 
+COM0 
+COMS 
+CS1B 
+CS2 
+A0 
+RDB 
+WRB 
+PS 
+RESETB
+C86 
+DB7(SID)
+DB6(SCLK) 
+DB5 
+DB4 
+DB3 
+DB2 
+DB1 
+DB0 
+TEST1 
+VDD 
+V0 
+V1 
+V2 
+V3 
+V4 
+VSS 
+HPMB
+VSUM 
+IRS 
+VR 
+VOUT 
+C1- 
+C1+ 
+C2- 
+C2+ 
+C3+ 
+VCI 
+CLS
+MS
+CL
+FR
+FRS
+SYNC
+DOFB
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 4 Oct.2007 
+PAD CONFIGURATION 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ Chip Size 
+Item X Y Unit 
+Chip size 7970 1098 um 
+ 
+ Pad Dimensions 
+Item Pad No. A(Min.) B C D(Min.) Unit 
+ 1 ~ 75 100 80 40 20 um 
+Bumped Pad size 76 ~ 108, 335 ~ 367 33 105 18 15 um 
+ 109 ~ 334 33 18 105 15 um 
+Bumped pad height All pad 15 (Typical) um 
+ 
+ Align Key Coordinate 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+X Y Unit  X Y Unit 
+3402 -283 um  -3386 -283 um 
+ 
+ 
+ 
+20um 10um 20um    20um 10um 20um    
+   20um      10um   
+   10um      
+40um
+  
+ 
+  20um   
+ 
+    
+X 
+Y 
+(0,0) 
+IST3020 
+(TOP VIEW) 
+1 75 
+76 
+108 
+109334 
+335 
+367 
+A 
+B 
+C 
+D 
+B 
+A D 
+C 
+B 
+A 
+C 
+D 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 5 Oct.2007 
+PAD CERTER COORDINATES 
+                 Unit : um 
+Pad 
+No Pad Name X Y Note Pad 
+No Pad Name X Y Note 
+1 DUMMY -3699.500 -472.425  51 FRS 1300.500 -472.425  
+2 DUMMY -3599.500 -472.425   52 FR 1400.500 -472.425   
+3 DUMMY -3499.500 -472.425  53 DOFB 1500.500 -472.425  
+4 DUMMY -3399.500 -472.425   54 V0 1600.500 -472.425   
+5 VSS1 -3299.500 -472.425  55 V0 1700.500 -472.425  
+6 VSS1 -3199.500 -472.425   56 V1 1800.500 -472.425   
+7 VSS1 -3099.500 -472.425  57 V1 1900.500 -472.425  
+8 VSS1 -2999.500 -472.425   58 V2 2000.500 -472.425   
+9 VDD1 -2899.500 -472.425  59 V2 2100.500 -472.425  
+10 VDD1 -2799.500 -472.425   60 V3 2200.500 -472.425   
+11 VDD1 -2699.500 -472.425  61 V3 2300.500 -472.425  
+12 VDD1 -2599.500 -472.425   62 V4 2400.500 -472.425   
+13 CS2 -2499.500 -472.425  63 V4 2500.500 -472.425  
+14 CL -2399.500 -472.425   64 IRS 2600.500 -472.425   
+15 CS1B -2299.500 -472.425  65 VSUM 2700.500 -472.425 open 
+16 RESB -2199.500 -472.425   66 VR 2800.500 -472.425   
+17 A0 -2099.500 -472.425  67 DMYVDD 2900.500 -472.425  
+18 WRB -1999.500 -472.425   68 DMYVSS 3000.500 -472.425   
+19 RDB -1899.500 -472.425  69 CLS 3100.500 -472.425  
+20 DB0 -1799.500 -472.425   70 C86 3200.500 -472.425   
+21 DB1 -1699.500 -472.425  71 HPMB 3300.500 -472.425  
+22 DB2 -1599.500 -472.425   72 DUMMY 3400.500 -472.425   
+23 DB3 -1499.500 -472.425  73 DUMMY 3500.500 -472.425  
+24 DB4 -1399.500 -472.425   74 DUMMY 3600.500 -472.425   
+25 DB5 -1299.500 -472.425  75 DUMMY 3700.500 -472.425  
+26 DB6 -1199.500 -472.425   76 COM31 3928.750 -528.450  
+27 DB7 -1099.500 -472.425  77 COM30 3928.750 -495.450  
+28 MS -999.500 -472.425   78 COM29 3928.750 -462.450  
+29 PS -899.500 -472.425  79 COM28 3928.750 -429.450  
+30 VDD2 -799.500 -472.425   80 COM27 3928.750 -396.450  
+31 VDD2 -699.500 -472.425  81 COM26 3928.750 -363.450  
+32 VDD2 -599.500 -472.425   82 COM25 3928.750 -330.450  
+33 VDD2 -499.500 -472.425  83 COM24 3928.750 -297.450  
+34 VCI -399.500 -472.425   84 COM23 3928.750 -264.450  
+35 VCI -299.500 -472.425  85 COM22 3928.750 -231.450  
+36 VSS2 -199.500 -472.425   86 COM21 3928.750 -198.450  
+37 VSS2 -99.500 -472.425  87 COM20 3928.750 -165.450  
+38 VSS2 0.500 -472.425   88 COM19 3928.750 -132.450  
+39 VSS2 100.500 -472.425  89 COM18 3928.750 -99.450  
+40 VOUT 200.500 -472.425   90 COM17 3928.750 -66.450  
+41 VOUT 300.500 -472.425  91 COM16 3928.750 -33.450  
+42 VPP 400.500 -472.425   92 COM15 3928.750 -0.450  
+43 C3+ 500.500 -472.425  93 COM14 3928.750 32.550  
+44 C1- 600.500 -472.425   94 COM13 3928.750 65.550  
+45 C1+ 700.500 -472.425  95 COM12 3928.750 98.550  
+46 C2+ 800.500 -472.425   96 COM11 3928.750 131.550  
+47 C2- 900.500 -472.425  97 COM10 3928.750 164.550  
+48 TEST1 1000.500 -472.425  open 98 COM9 3928.750 197.550  
+49 DMYVSS 1100.500 -472.425  99 COM8 3928.750 230.550  
+50 SYNC 1200.500 -472.425   100 COM7 3928.750 263.550  
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 6 Oct.2007 
+ 
+ 
+Pad 
+No Pad Name X Y Note Pad 
+No Pad Name X Y Note 
+101 COM6 3928.750 296.550  151 SEG41 2397.900 492.500  
+102 COM5 3928.750 329.550  152 SEG42 2341.100 492.500  
+103 COM4 3928.750 362.550  153 SEG43 2308.100 492.500  
+104 COM3 3928.750 395.550  154 SEG44 2275.100 492.500  
+105 COM2 3928.750 428.550  155 SEG45 2242.100 492.500  
+106 COM1 3928.750 461.550  156 SEG46 2209.100 492.500  
+107 COM0 3928.750 494.550  157 SEG47 2176.100 492.500  
+108 COMS 3928.750 527.550  158 SEG48 2143.100 492.500  
+109 DUMMY 3807.700 492.500  159 SEG49 2110.100 492.500  
+110 SEG0 3774.700 492.500  160 SEG50 2077.100 492.500  
+111 SEG1 3741.700 492.500  161 SEG51 2044.100 492.500  
+112 SEG2 3708.700 492.500  162 SEG52 2011.100 492.500  
+113 SEG3 3675.700 492.500  163 SEG53 1978.100 492.500  
+114 SEG4 3642.700 492.500  164 SEG54 1945.100 492.500  
+115 SEG5 3609.700 492.500  165 SEG55 1912.100 492.500  
+116 SEG6 3576.700 492.500  166 SEG56 1879.100 492.500  
+117 SEG7 3543.700 492.500  167 SEG57 1846.100 492.500  
+118 SEG8 3510.700 492.500  168 SEG58 1813.100 492.500  
+119 SEG9 3477.700 492.500  169 SEG59 1780.100 492.500  
+120 SEG10 3444.700 492.500  170 SEG60 1747.100 492.500  
+121 SEG11 3411.700 492.500  171 SEG61 1714.100 492.500  
+122 SEG12 3378.700 492.500  172 SEG62 1681.100 492.500  
+123 SEG13 3345.700 492.500  173 SEG63 1648.100 492.500  
+124 SEG14 3288.900 492.500  174 SEG64 1615.100 492.500  
+125 SEG15 3255.900 492.500  175 SEG65 1582.100 492.500  
+126 SEG16 3222.900 492.500  176 SEG66 1549.100 492.500  
+127 SEG17 3189.900 492.500  177 SEG67 1516.100 492.500  
+128 SEG18 3156.900 492.500  178 SEG68 1483.100 492.500  
+129 SEG19 3123.900 492.500  179 SEG69 1450.100 492.500  
+130 SEG20 3090.900 492.500  180 SEG70 1393.300 492.500  
+131 SEG21 3057.900 492.500  181 SEG71 1360.300 492.500  
+132 SEG22 3024.900 492.500  182 SEG72 1327.300 492.500  
+133 SEG23 2991.900 492.500  183 SEG73 1294.300 492.500  
+134 SEG24 2958.900 492.500  184 SEG74 1261.300 492.500  
+135 SEG25 2925.900 492.500  185 SEG75 1228.300 492.500  
+136 SEG26 2892.900 492.500  186 SEG76 1195.300 492.500  
+137 SEG27 2859.900 492.500  187 SEG77 1162.300 492.500  
+138 SEG28 2826.900 492.500  188 SEG78 1129.300 492.500  
+139 SEG29 2793.900 492.500  189 SEG79 1096.300 492.500  
+140 SEG30 2760.900 492.500  190 SEG80 1063.300 492.500  
+141 SEG31 2727.900 492.500  191 SEG81 1030.300 492.500  
+142 SEG32 2694.900 492.500  192 SEG82 997.300 492.500  
+143 SEG33 2661.900 492.500  193 SEG83 964.300 492.500  
+144 SEG34 2628.900 492.500  194 SEG84 931.300 492.500  
+145 SEG35 2595.900 492.500  195 SEG85 898.300 492.500  
+146 SEG36 2562.900 492.500  196 SEG86 865.300 492.500  
+147 SEG37 2529.900 492.500  197 SEG87 832.300 492.500  
+148 SEG38 2496.900 492.500  198 SEG88 799.300 492.500  
+149 SEG39 2463.900 492.500  199 SEG89 766.300 492.500  
+150 SEG40 2430.900 492.500  200 SEG90 733.300 492.500  
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 7 Oct.2007 
+ 
+ 
+ 
+Pad 
+No Pad Name X Y Note Pad 
+No Pad Name X Y Note 
+201 SEG91 700.300 492.500  251 SEG141 -997.300 492.500  
+202 SEG92 667.300 492.500  252 SEG142 -1030.300 492.500  
+203 SEG93 634.300 492.500  253 SEG143 -1063.300 492.500  
+204 SEG94 601.300 492.500  254 SEG144 -1096.300 492.500  
+205 SEG95 568.300 492.500  255 SEG145 -1129.300 492.500  
+206 SEG96 535.300 492.500  256 SEG146 -1162.300 492.500  
+207 SEG97 502.300 492.500  257 SEG147 -1195.300 492.500  
+208 SEG98 445.500 492.500  258 SEG148 -1228.300 492.500  
+209 SEG99 412.500 492.500  259 SEG149 -1261.300 492.500  
+210 SEG100 379.500 492.500  260 SEG150 -1294.300 492.500  
+211 SEG101 346.500 492.500  261 SEG151 -1327.300 492.500  
+212 SEG102 313.500 492.500  262 SEG152 -1360.300 492.500  
+213 SEG103 280.500 492.500  263 SEG153 -1393.300 492.500  
+214 SEG104 247.500 492.500  264 SEG154 -1450.100 492.500  
+215 SEG105 214.500 492.500  265 SEG155 -1483.100 492.500  
+216 SEG106 181.500 492.500  266 SEG156 -1516.100 492.500  
+217 SEG107 148.500 492.500  267 SEG157 -1549.100 492.500  
+218 SEG108 115.500 492.500  268 SEG158 -1582.100 492.500  
+219 SEG109 82.500 492.500  269 SEG159 -1615.100 492.500  
+220 SEG110 49.500 492.500  270 SEG160 -1648.100 492.500  
+221 SEG111 16.500 492.500  271 SEG161 -1681.100 492.500  
+222 SEG112 -16.500 492.500  272 SEG162 -1714.100 492.500  
+223 SEG113 -49.500 492.500  273 SEG163 -1747.100 492.500  
+224 SEG114 -82.500 492.500  274 SEG164 -1780.100 492.500  
+225 SEG115 -115.500 492.500  275 SEG165 -1813.100 492.500  
+226 SEG116 -148.500 492.500  276 SEG166 -1846.100 492.500  
+227 SEG117 -181.500 492.500  277 SEG167 -1879.100 492.500  
+228 SEG118 -214.500 492.500  278 SEG168 -1912.100 492.500  
+229 SEG119 -247.500 492.500  279 SEG169 -1945.100 492.500  
+230 SEG120 -280.500 492.500  280 SEG170 -1978.100 492.500  
+231 SEG121 -313.500 492.500  281 SEG171 -2011.100 492.500  
+232 SEG122 -346.500 492.500  282 SEG172 -2044.100 492.500  
+233 SEG123 -379.500 492.500  283 SEG173 -2077.100 492.500  
+234 SEG124 -412.500 492.500  284 SEG174 -2110.100 492.500  
+235 SEG125 -445.500 492.500  285 SEG175 -2143.100 492.500  
+236 SEG126 -502.300 492.500  286 SEG176 -2176.100 492.500  
+237 SEG127 -535.300 492.500  287 SEG177 -2209.100 492.500  
+238 SEG128 -568.300 492.500  288 SEG178 -2242.100 492.500  
+239 SEG129 -601.300 492.500  289 SEG179 -2275.100 492.500  
+240 SEG130 -634.300 492.500  290 SEG180 -2308.100 492.500  
+241 SEG131 -667.300 492.500  291 SEG181 -2341.100 492.500  
+242 SEG132 -700.300 492.500  292 SEG182 -2397.900 492.500  
+243 SEG133 -733.300 492.500  293 SEG183 -2430.900 492.500  
+244 SEG134 -766.300 492.500  294 SEG184 -2463.900 492.500  
+245 SEG135 -799.300 492.500  295 SEG185 -2496.900 492.500  
+246 SEG136 -832.300 492.500  296 SEG186 -2529.900 492.500  
+247 SEG137 -865.300 492.500  297 SEG187 -2562.900 492.500  
+248 SEG138 -898.300 492.500  298 SEG188 -2595.900 492.500  
+249 SEG139 -931.300 492.500  299 SEG189 -2628.900 492.500  
+250 SEG140 -964.300 492.500  300 SEG190 -2661.900 492.500  
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 8 Oct.2007 
+ 
+Pad 
+No Pad Name X Y Note Pad 
+No Pad Name X Y Note 
+301 SEG191 -2694.9  492.5  335 COM32 -3928.75 527.55  
+302 SEG192 -2727.9  492.5  336 COM33 -3928.75 494.55  
+303 SEG193 -2760.9  492.5  337 COM34 -3928.75 461.55  
+304 SEG194 -2793.9  492.5  338 COM35 -3928.75 428.55  
+305 SEG195 -2826.9  492.5  339 COM36 -3928.75 395.55  
+306 SEG196 -2859.9  492.5  340 COM37 -3928.75 362.55  
+307 SEG197 -2892.9  492.5  341 COM38 -3928.75 329.55  
+308 SEG198 -2925.9  492.5  342 COM39 -3928.75 296.55  
+309 SEG199 -2958.9  492.5  343 COM40 -3928.75 263.55  
+310 SEG200 -2991.9  492.5  344 COM41 -3928.75 230.55  
+311 SEG201 -3024.9  492.5  345 COM42 -3928.75 197.55  
+312 SEG202 -3057.9  492.5  346 COM43 -3928.75 164.55  
+313 SEG203 -3090.9  492.5  347 COM44 -3928.75 131.55  
+314 SEG204 -3123.9  492.5  348 COM45 -3928.75 98.55  
+315 SEG205 -3156.9  492.5  349 COM46 -3928.75 65.55  
+316 SEG206 -3189.9  492.5  350 COM47 -3928.75 32.55  
+317 SEG207 -3222.9  492.5  351 COM48 -3928.75 -0.45  
+318 SEG208 -3255.9  492.5  352 COM49 -3928.75 -33.45  
+319 SEG209 -3288.9  492.5  353 COM50 -3928.75 -66.45  
+320 SEG210 -3345.7  492.5  354 COM51 -3928.75 -99.45  
+321 SEG211 -3378.7  492.5  355 COM52 -3928.75 -132.45  
+322 SEG212 -3411.7 492.5  356 COM53 -3928.75 -165.45  
+323 SEG213 -3444.7  492.5  357 COM54 -3928.75 -198.45  
+324 SEG214 -3477.7  492.5  358 COM55 -3928.75 -231.45  
+325 SEG215 -3510.7  492.5  359 COM56 -3928.75 -264.45  
+326 SEG216 -3543.7  492.5  360 COM57 -3928.75 -297.45  
+327 SEG217 -3576.7  492.5  361 COM58 -3928.75 -330.45  
+328 SEG218 -3609.7  492.5  362 COM59 -3928.75 -363.45  
+329 SEG219 -3642.7  492.5  363 COM60 -3928.75 -396.45  
+330 SEG220 -3675.7  492.5  364 COM61 -3928.75 -429.45  
+331 SEG221 -3708.7  492.5  365 COM62 -3928.75 -462.45  
+332 SEG222 -3741.7  492.5  366 COM63 -3928.75 -495.45  
+333 SEG223 -3774.7  492.5  367 COMS   -3928.75 -528.45  
+334 DUMMY   -3807.7  492.5       
+ 
+ 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 9 Oct.2007 
+PIN DESCRIPTION 
+POWER SUPPLY 
+Table 1. Power Supply Pins Description 
+Name I/O Description 
+VDD1 
+VDD2 Supply Power supply 
+VSS1 
+VSS2 Supply Ground 
+DMYVDD 
+DMYVSS Supply Dummy power pin 
+VPP Supply 
+VPP is the power pin of embedded OTP (One-Time Programming) non-volatile memory 
+circuit. 
+Only during OTP programming cycle VPP should connect to an external power source 
+(about 6.5V ± 0.25V). On the other cases, just keep this pin open. 
+V0 
+V1 
+V2 
+V3 
+V4 
+I/O 
+LCD driver supply voltages 
+The voltage determined by LCD pixel is impedance- converted by an operational 
+amplifier for application. 
+Voltages should have the following relationship; 
+ V0 ≥ V1 ≥ V2 ≥ V3 ≥ V4 ≥ VSS 
+When the internal power circuit is active, these voltages are generated as following as 
+following table according to the state of LCD bias. 
+LCD bias V1 V2 V3 V4 
+1/9 bias (8/9) x V0 (7/9) x V0 (2/9) x V0 (1/9) x V0 
+1/7 bias (6/7) x V0 (5/7) x V0 (2/7) x V0 (1/7) x V0 
+ 
+LCD DRIVER SUPPLY 
+Table 2. LCD Driver Supply Pins Description 
+Name I/O Description 
+C1- O Capacitor 1 negative connection pin for voltage converter 
+C1+ O Capacitor 1 positive connection pin for voltage converter 
+C2- O Capacitor 2 negative connection pin for voltage converter 
+C2+ O Capacitor 2 positive connection pin for voltage converter 
+C3+ O Capacitor 3 positive connection pin for voltage converter 
+VOUT I/O Voltage converter input / output pin 
+Connect this pin to VSS through capacitor. 
+VR I V0 voltage adjustment pin 
+It is valid only when internal voltage regulator resistors are not used (IRS = “L”). 
+VCI I 
+This is the reference voltage for the voltage converter circuit for the LCD drive. 
+Whether internal voltage converter use or not use, this pin should be fixed. 
+The voltage should have the following range : 2.4V ≤ VCI ≤ 3.6V 
+VSUM I/O Temperature coefficient adjustment pin 
+Keep open. 
+ 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 10 Oct.2007 
+SYSTEM CONTROL 
+Table 3. System Control Pins Description 
+Name I/O Description 
+MS  I 
+Master / slave mode select input 
+Master makes some signals for display, and slave gets them. This is for display 
+synchronization. 
+- MS = “H” : master mode 
+- MS = “L” : slave mode 
+The following table depends on the MS status. 
+MS CLS OSC 
+circuit
+Power
+supply
+circuit
+CL FR SYNC FRS DOF 
+H H Enabled Enabled Output Output Output Output Output
+L Disabled Enabled Input Out put Output Output Output
+L - Disabled Disabled Input Input Input Output Input 
+ 
+CLS I 
+Built-in oscillator circuit enable / disable select pin 
+- CLS = “H” : enable 
+- CLS = “L” : disable (external display clock input to CL pin) 
+CL I/O 
+Display clock input / output pin 
+When the IST3020 is used in master / slave mode (multi-chip), the CL pins must be 
+connected each other. 
+FR I/O 
+LCD AC Signal input / output pin 
+When the IST3020 is used in master / slave mode (multi-chip), the FR pins must be 
+connected each other.  
+- MS = “H” : output 
+- MS = “L” : input 
+SYNC I/O 
+LCD synchronizing current signal input / output pin 
+When the IST3020 is used in master / slave mode (multi-chip), the SYNC pins must be 
+connected each other. 
+FRS O Static driver segment output pin 
+This pin is used together with the SYNC pin. 
+DOFB I/O 
+LCD display blanking control input / output  
+When the IST3020 is used in master / slave mode (multi-chip), the DOFB pins must be 
+connected each other.  
+- DOFB = “H” : output 
+- DOFB = “L” : input 
+IRS I 
+Internal resistor select pin 
+This pin selects the resistors for adjusting V0 voltage level and is valid only in master 
+operation. 
+- IRS = “H” : use the internal resistors 
+- IRS = “L” : use the external resistors 
+V0 voltage is controlled by VR pin and external resistive divider. 
+HPMB I 
+Power supply control pin of the power supply circuit for LCD driver 
+- HPMB = “H” : Normal mode 
+- HPMB = “L” : High power supply mode 
+Valid only at master operation. The pin fixed to HIGH or LOW at slave operation. 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 11 Oct.2007 
+MICROPROCESSOR INTERFACE 
+Table 4. Microprocessor Interface Pins Description 
+Name I/O Description 
+RESB I Reset input pin 
+When RESB is “L”, initialization is executed. 
+PS I 
+Parallel / serial data input select input 
+PS Interface 
+mode 
+Chip 
+select 
+Data / 
+instruction Data Read / Write Serial clock
+H Parallel CS1B, 
+CS2 A0 DB0 to DB7 RDB 
+WRB - 
+L Serial CS1B, 
+CS2 A0 SID (DB7) Write only SCLK (DB6)
+*NOTE : In serial mode, it is impossible to read data from the on-chip RAM. And DB0 to 
+DB5, RDB and WRB must be fixed to either “H” or “L”. 
+C86 I 
+Microprocessor Interface Select input pin in parallel mode 
+- C86 = “H” : 6800-series MPU interface 
+- C86 = “L” : 8080-series MPU interface 
+CS1B 
+CS2 I 
+Chip select input pins 
+Data / instruction I/O is enabled only when CS1B is “L” and CS2 is “H”. when chip  
+select is non-active, DB0 to DB7 may be high impedance. 
+A0 I 
+Register select input pin 
+- A0 = “H” : DB0 to DB7 are display data 
+- A0 = “L” : DB0 to DB7 are control data 
+WRB 
+(RW) I 
+Read / Write execution control pin 
+C86 MPU Type RW_WRB Description 
+H 6800-series RW 
+Read / Write control input pin  
+- RW = “H” : read 
+- RW = “L” : write 
+L 8080-series WRB 
+Write enable clock input pin 
+The data on DB0 to DB7 are latched at the rising 
+edge of the WRB signal. 
+ 
+RDB 
+(E) I 
+Read / Write execution control pin 
+C86 MPU Type E_RDB Description 
+H 6800-series E 
+Read / Write control input pin  
+- RW = “H” : When E is “H”, DB0 to DB7 are in an
+                      output status. 
+- RW = “L” : The data on DB0 to DB7 are latched  
+                      at the falling edge the E signal. 
+L 8080-series RDB 
+Read enable clock input pin 
+When / RDB is “L”, DB0 to DB7 are in an output 
+status. 
+ 
+DB0 
+to 
+DB7 
+I/O 
+8-bit bi-directional data bus that is connected to the standard 8-bit microprocessor data 
+bus. When the serial interface selected (PS = “L”); 
+- DB0 to DB5 : Keep V
+DD or  VSS 
+- DB6 : serial input clock (SCLK) 
+- DB7 : serial input data (SID) 
+When chip select is not active, DB0 to DB7 may be high impedance. 
+TEST1 I/O These are pins for IC chip testing. 
+They are set to Open. 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 12 Oct.2007 
+LCD DRIVER OUTPUTS 
+Table 5. LCD Driver Outputs Pins Description 
+Name I/O Description 
+SEG0 
+to 
+SEG223 
+O 
+LCD segment driver outputs 
+The display data and the M signal control the output voltage of segment driver. 
+Display data M Segment driver output voltage 
+Normal display Reverse display 
+H H V0 V2 
+H L V SS V3 
+L H V2 V0 
+L L V3 V SS 
+Power save mode VSS V SS 
+ 
+COM0 
+to 
+COM63 
+O 
+LCD common driver outputs 
+The internal scanning data and the M signal control the output voltage of segment driver.
+Scan data M Common driver output voltage 
+H H V SS  
+H L V0 
+L H V1 
+L L V4 
+Power save mode VSS 
+ 
+COMS O 
+Common output for the icons 
+The output signals of two pins are same. When not used, these pins should be left Open.
+In multi-chip (master / slave) mode, all COMS pin on both master and slave units are the 
+same signal. 
+ 
+ 
+IST3020 I/O PIN ITO Resister Limitation 
+ 
+PIN Name ITO Resister 
+VSS1,VSS2 < 30Ω  
+VDD1,VDD2,VCI < 50Ω  
+VOUT,V0 ~ V4,C1+/- ~ C3+ < 100Ω  
+CS1B,WRB,RDB,A0,DB0 ~ DB7,PS,C86 < 1KΩ  
+RESB < 10KΩ  
+ 
+ 
+NOTE : DUMMY – These pins should be opened (floated). 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 13 Oct.2007 
+FUNCTIONAL DESCRIPTION 
+MICROPROCESSOR INTERFACE 
+ 
+Chip Select Input 
+ 
+There are CS1B and CS2 pins for chip selection. The IST3020 can inter face with an MPU only when CS1B is 
+“L” and CS2 is “H”. When these pins are set to any other combination, A0, RDB, and WRB inputs are disabled 
+and DB0 to DB7 are to be high impedance. And, in case of serial interface, the internal shift register and the 
+counter are reset. 
+ 
+Parallel / Serial Interface 
+ 
+IST3020 has three types of interface with an MPU, whic h are one serial and two parallel interfaces. This 
+parallel or serial interface is determined by PS pin as shown in table 6. 
+ 
+Table 6. Parallel / Serial Interface Mode 
+PS Type CS1B CS2 C86 Interface mode 
+H Parallel CS1B CS2 H 6800-series MPU mode 
+L 8080-series MPU mode 
+L Serial CS1B CS2 *× Serial-mode 
+*× : Don’t care 
+ 
+Parallel Interface (PS = “H”) 
+ 
+The 8-bit bi-directional data bus is used in parallel interface and the type of MPU is selected by C86 as shown in 
+table 7. The type of data transfer is determined by signals at A0, RDB(E) and WRB(RW) as shown in Table 8. 
+ 
+ 
+Table 7. Microprocessor Selection for Parallel Interface 
+C86 CS1B CS2 A0 RDB WRB DB0 to DB7 MPU bus 
+H CS1B CS2 A0 E RW DB0 to DB7 6800-series 
+L CS1B CS2 A0 RDB WRB DB0 to DB7 8080-series 
+ 
+ 
+Table 8. Parallel Data Transfer 
+Common 6800-series 8080-series Description A0 E RW RDB WRB 
+H H H L H Display data read out 
+H H L H L Display data write 
+L H H L H Register status read 
+L H L H L Writes to internal register (instruction) 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 14 Oct.2007 
+Serial Interface (PS = “L”) 
+When the IST3020 is active, serial data (DB7) and serial clock (DB6) inputs are enabled. And not active, the 
+internal 8-bit shift register and the 3-bit counter are reset. Serial data can be read on the rising edge of serial 
+clock going into DB6 and processed as 8-bit  parallel data on the eighth serial clock. Serial data input is display 
+data when A0 is high and control data when A0 is low. Since the clock signal (DB6) is easy to be affected by 
+the external noise caused by the line length, the operation check on the actual machine is recommended. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 1. Serial Interface Timing 
+ 
+Busy Flag 
+The Busy Flag indicates whether the IST3020 is operati ng or not. When DB7 is “H” in read status operation, 
+this device is in busy status and will accept only read st atus instruction. If the cycle time is correct, the 
+microprocessor needs not to check this flag before each instruction, which improves the MPU performance. 
+ 
+Data Transfer 
+The IST3020 uses bus holder and internal data bus for data transfer with the MPU. When writing data from the 
+MPU to on-chip RAM, data is automatically transferred from the bus holder to the RAM as shown in figure 2. 
+And when reading data from on-chip RAM to the MPU, t he data for the initial read cycle is stored in the bus 
+holder (dummy read) and the MPU reads this stored dat a from bus holder for the next data read cycle as 
+shown in figure 3. This means that a dummy read cycl e must be inserted between each pair of address sets 
+when a sequence of address sets is executed. Therefore, the data of the specified address cannot be output 
+with the read display data instruction right after the address sets, but can be output at the second read of data. 
+ 
+ 
+CS1B 
+CS2 
+SID 
+SCLK 
+A0 
+DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 DB7 DB6
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 15 Oct.2007 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 2. Write Timing 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 3. Read Timing 
+ 
+MPU signals 
+A0 
+WRB 
+DB0 to DB7 N D(N) D(N+1) D(N+2) D(N+3) 
+Internal signals 
+WRB 
+BUS HOLDER N D(N) D(N+1) D(N+2) D(N+3) 
+N N+1 N+2 N+3 COLUMN ADDRESS 
+MPU signals 
+A0 
+WRB 
+DB0 to DB7 N Dummy D(N) D(N+1)
+Internal signals 
+WRB 
+BUS HOLDER Random Value D(N) D(N+1) D(N+2) 
+N N+1 N+2 N+3 COLUMN ADDRESS 
+RDB 
+RDB 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 16 Oct.2007 
+DISPLAY DATA RAM (DDRAM) 
+ 
+The Display Data RAM stores pixel data for the LCD. It is 65-row by 224-column addressable array. Each pixel 
+can be selected when the page and column addresses are specified. The 65 rows are divided into 8 pages of 
+8 lines and the 9th page with a single line (DB0 only). Data is read from or written to the 8 lines of each page 
+directly through DB0 to DB7. The display data of DB0 to DB7 from the microprocessor correspond to the LCD 
+common lines as shown in figure 4. The microprocessor can read from and write to RAM through the I/O buffer. 
+Since the LCD controller operates independently, data can be written into RAM at the same time as data is 
+being displayed without causing the LCD flicker. 
+ 
+ 
+ DB0 0 0 1 - - 0
+ 
+COM0    - -   
+DB1 1 0 0 - - 1 COM1    -  -   
+DB2 0 1 1 - - 0 COM2    - -  
+DB3 1 0 1 - - 0 COM3    - -  
+DB4 0 0 0 - - 1 COM4    - -  
+ 
+ Display Data RAM  LCD Display 
+ 
+Figure 4. RAM-to-LCD Data Transfer 
+ 
+Page Address Circuit 
+This circuit is for providing a Page Address to DISPL AY-DATA-RAM shown in figure 6. It incorporates 4-bit 
+Page Address register changed by only the “Set Page” instruction. Page Address 8(DB3 is “H”, but DB2, DB1 
+and DB0 are “L”) is a special RAM area for the icons and display data DB0 is only valid. When Page Address 
+is above 8, it is impossible to access to on-chip RAM. 
+ 
+Line Address Circuit 
+This circuit assigns DDRAM a Line Address corresponding to the first line (COM0) of the display. Therefore, by 
+setting line address repeatedly, it is possible to realize the screen scrolling and page switching without 
+changing the contents of on-chip RAM as shown in figure 6. It incorporates 6-bit line address register changed 
+by only the initial display line instruction and 6-bit count er circuit. At the beginning of each LCD frame, the 
+contents of register are copied to the line counter which is increased by CL signal and generates the Line 
+Address for transferring the 224-bit RAM data to the display data latch circuit. However, display data of icons 
+are not scrolled because the MPU can not access Line Address of icons. 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 17 Oct.2007 
+Column Address Circuit 
+Column Address circuit has 8-bit preset counter that provides column address to the Display Data RAM as 
+shown in figure 6. When set Column Address MSB / LSB instruction is issued, 8-bit [Y7:Y0] is updated. And, 
+since this address is increased by 1 each a read or write data instruction, mi croprocessor can access the 
+display data continuously. Increment of the column address is stopped by FFH. When display data is accessed 
+continuously, the column address continues to specify the FFH after access of the FFH. It should be noted that 
+the column address FFH display data is accessed repeatedly. The column address and page address are 
+independent of each other. Therefore, when shifting fr om the column of page 0 to column of page 1, for 
+example, it is necessary to specify each of the page address and column address again.  
+ 
+ADC select instruction makes it possible to invert the relationship between the Column Address and the 
+segment outputs. It is necessary to rewrite the disp lay data on built-in RAM after issuing ADC Select 
+instruction. Refer to the following figure 5. 
+ 
+SEG output SEG 
+0 
+SEG
+1 
+SEG
+2 
+SEG
+3 … … SEG
+220 
+SEG 
+221 
+SEG 
+222 
+SEG 
+223 
+Column 
+Address 
+[Y7:Y0] 
+ADC = 0 00H 01H 02H 03H … … DCH DDH DEH DFH 
+ADC = 1 FFH FEH FDH FCH … … 23H 22H 21H 20H 
+Figure 5. The Relationship between the Column Address and the Segment Outputs 
+ 
+ 
+ 
+ 
+Segment Control Circuit 
+This circuit controls the display data by the display ON / OFF, reverse display ON / OFF and entire display ON 
+/ OFF instructions without changing the data in the display data RAM. 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 18 Oct.2007 
+ 
+ 
+Page Address Data              Line 
+Address 
+ COM 
+Output DB3 DB2 DB1 DB0               
+                    S H L  =  0  S H L  =  1
+0 0 0 0 
+DB0       
+Page0 
+      0 0 H   C O M 0  C O M 6 3
+DB1             0 1 H   C O M 1  C O M 6 2
+DB2             0 2 H   C O M 2  C O M 6 1
+DB3             0 3 H   C O M 3  C O M 6 0
+DB4             0 4 H   C O M 4  C O M 5 9
+DB5             0 5 H   C O M 5  C O M 5 8
+DB6             0 6 H   C O M 6  C O M 5 7
+DB7             07H  COM7 COM56
+0 0 0 1 
+DB0       
+Page1 
+      0 8 H   C O M 8  C O M 5 5
+DB1             0 9 H   C O M 9  C O M 5 4
+DB2             0 A H   C O M 1 0  C O M 5 3
+DB3             0 B H   C O M 1 1  C O M 5 2
+DB4             0CH  COM12 COM51
+DB5             0DH  COM13 COM50
+DB6             0 E H   C O M 1 4  C O M 4 9
+DB7             0FH  COM15 COM48
+0 0 1 0 
+DB0       
+Page2 
+      1 0 H   C O M 1 6  C O M 4 7
+DB1             1 1 H   C O M 1 7  C O M 4 6
+DB2             1 2 H   C O M 1 8  C O M 4 5
+DB3             1 3 H   C O M 1 9  C O M 4 4
+DB4             1 4 H   C O M 2 0  C O M 4 3
+DB5             1 5 H   C O M 2 1  C O M 4 2
+DB6             1 6 H   C O M 2 2  C O M 4 1
+DB7             17H  COM23 COM40
+0 0 1 1 
+DB0       
+Page3 
+      1 8 H   C O M 2 4  C O M 3 9
+DB1             1 9 H   C O M 2 5  C O M 3 8
+DB2             1 A H   C O M 2 6  C O M 3 7
+DB3             1 B H   C O M 2 7  C O M 3 6
+DB4             1CH  COM28 COM35
+DB5             1DH  COM29 COM34
+DB6             1 E H   C O M 3 0  C O M 3 3
+DB7             1FH  COM31 COM32
+0 1 0 0 
+DB0       
+Page4 
+      2 0 H   C O M 3 2  C O M 3 1
+DB1             2 1 H   C O M 3 3  C O M 3 0
+DB2             2 2 H   C O M 3 4  C O M 2 9
+DB3             2 3 H   C O M 3 5  C O M 2 8
+DB4             2 4 H   C O M 3 6  C O M 2 7
+DB5             2 5 H   C O M 3 7  C O M 2 6
+DB6             2 6 H   C O M 3 8  C O M 2 5
+DB7             27H  COM39 COM24
+0 1 0 1 
+DB0       
+Page5 
+      2 8 H   C O M 4 0  C O M 2 3
+DB1             2 9 H   C O M 4 1  C O M 2 2
+DB2             2 A H   C O M 4 2  C O M 2 1
+DB3             2 B H   C O M 4 3  C O M 2 0
+DB4             2CH  COM44 COM19
+DB5             2DH  COM45 COM18
+DB6             2 E H   C O M 4 6  C O M 1 7
+DB7             2FH  COM47 COM16
+0 1 1 0 
+DB0       
+Page6 
+      3 0 H   C O M 4 8  C O M 1 5
+DB1             3 1 H   C O M 4 9  C O M 1 4
+DB2             3 2 H   C O M 5 0  C O M 1 3
+DB3             3 3 H   C O M 5 1  C O M 1 2
+DB4             3 4 H   C O M 5 2  C O M 1 1
+DB5             3 5 H   C O M 5 3  C O M 1 0
+DB6             3 6 H   C O M 5 4  C O M 9
+DB7             37H  COM55 COM8
+0 1 1 1 
+D B 0       
+Page7 
+      3 8 H   C O M 5 6  C O M 7
+DB1             39H  COM57 COM6
+DB2             3AH  COM58 COM5
+DB3             3BH  COM59 COM4
+DB4             3CH  COM60 COM3
+DB5             3DH  COM61 COM2
+DB6             3EH  COM62 COM1
+DB7             3FH  COM63 COM0
+1 0 0 0 DB0       Page8         COMS 
+                     
+Column 
+Address 
+ADC = 0 00 01 02 03 04 05 ………. DA DB DC DD DE DF    
+ADC = 1 FF FE FD FC FB FA ………. 25 24 23 22 21 20    
+LCD Output 
+SEG0 
+SEG1 
+SEG2 
+SEG3 
+SEG4 
+SEG5 
+ 
+SEG218
+SEG219
+SEG220
+SEG221
+SEG222
+SEG223
+   
+   
+   
+ 
+ 
+ 
+Figure 6. Display Data RAM Map 
+When the initial display 
+Line address 
+Is 1C [HEX] 
+Start 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 19 Oct.2007 
+LCD DISPLAY CIRCUITS 
+ 
+Oscillator 
+This is completely on-chip oscillator and its frequency is nearly independent of V DD. This oscillator signal is 
+used in the voltage converter and display timing generation circuit. The oscillator circuit is only enabled when 
+MS = “H” and CLS = “H”. When on-chip oscillator is not  used, CLS pin must be “L” condition. In this time, 
+external clock must be input from CL pin. 
+ 
+Display Timing Generator Circuit 
+This circuit generates some signals to be used for displaying LCD. The display clock, CL generated by 
+oscillation clock, generates a clock to the line counter and a latch signal to the display data latch. The line 
+address of on-chip RAM is generated in  synchronization with the display clock (CL) and the 224-bit display 
+data is latched by the display data latch circuit in synchronization with the display clock. The display data which 
+is read to the LCD driver is completely independent of the access to the display data RAM from the 
+microprocessor. The LCD AC signal, FR is generated from the display clock. 2-frame AC driver waveforms 
+with internal timing signal are shown in figure 7. It can generate n-line reversal alternating drive waveforms by 
+setting data (n-1) to the n-line reversal drive register, the timing signal are shown in figure 8. 
+ 
+In a multiple chip configuration, the slave chip requires the M, CL and DISP signals from the master. Table 9 
+shows the FR, SYNC, CL, and DOFB status. 
+ 
+ 
+Table 9. Master and Slave Timing Signal Status 
+Operation mode Oscillator SYNC FR CL DOFB 
+Master ON (internal clock used) Output Output Output Output 
+OFF (external clock used) Out put Output Input Output 
+Slave - Input Input Input Input 
+ 
+ 
+ 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 20 Oct.2007 
+ 
+64 65 1 2 3 4 5 6 7 8 9 10 11 12 58 59 60 61 62 63 64 65 1 2 3 4 5 6 
+CL 
+FR 
+ 
+ 
+COM0 
+COM1 
+SEGN 
+V0 
+V1 
+V2 
+V3 
+V4 
+VSS 
+V0 
+V1 
+V2 
+V3 
+V4 
+VSS 
+V0 
+V1 
+V2 
+V3 
+V4 
+VSS 
+SYNC
+ 
+ 
+ 
+Figure 7. 2-frame Alternating Driving Waveform 
+ 
+  
+ 
+64 65 1 2 3 4 5 6 7 8 9 10 11 12 58 59 60 61 62 63 64 65 1 2 3 4 5 6
+CL
+FR
+COM0
+COM1
+SEGN
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+SYNC
+ 
+ 
+Figure 8. n-line Reversal Alternating Driving Waveform 
+(Example of n = 5, when the line reversal register is set to 4) 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 21 Oct.2007 
+LCD DRIVER CIRCUIT 
+This driver circuit is configured by 66-channel (including 2 COMS channels) common driver and 224-channel 
+segment driver. This LCD panel driver voltage Depends on the combination of display data and FR signal. 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 9. Segment and Common Timing 
+ 
+COM0 
+COM1 
+SEG0 
+V00
+Vss
+FR 
+COM2 
+SEG1 
+SEG2 
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+V2
+V3
+V4
+VSS
+V0
+V1
+COM0 
+COM1 
+COM2 
+COM3 
+COM4 
+COM5 
+COM6 
+COM7 
+COM8 
+COM9 
+COM10 
+COM11 
+COM12 
+COM13 
+COM14 
+COM15 
+SEG0
+SEG1
+SEG2
+SEG3
+SEG4
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 22 Oct.2007 
+POWRE SUPPLY CIRCUITS 
+The Power Supply circuits generate the voltage levels necessary to drive liquid crystal driver circuits with low 
+power consumption and the fewest components. There are voltage converter circuits, voltage regulator circuits, 
+and voltage follower circuits. They are valid only in  master operation and controlled by power control 
+instruction. For details, refers to “Instruction Description”. Table 10 shows the referenced combinations in 
+using Power Supply circuits. 
+ 
+Table 10. Recommended Power Supply Combinations 
+User setup 
+Power 
+Control 
+(VC VR VF) 
+V/C 
+circuits
+V/R 
+circuits
+V/F 
+circuits VOUT V0 V1 to V4
+Only the internal power 
+supply circuits are used 111 ON ON ON Open Open Open 
+Only the voltage 
+regulator circuits and 
+voltage follower circuits 
+are used 
+011 OFF ON ON External 
+input Open Open 
+Only the voltage follower 
+circuits are used 001 OFF OFF ON Open External 
+input Open 
+Only the external power 
+supply circuits are used 000 OFF OFF OFF Open External 
+input 
+External 
+input 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 23 Oct.2007 
+Voltage Converter Circuits 
+These circuits boost up the electric potential between VCI and VSS to 2, 3 or 4 times toward positive side and 
+boosted voltage is outputted from VOUT pin. 
+[C1 = 1.0 to 4.7 µF] 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 10. Two Times Boosting Circuit   Figure 11. Three Timing Boosting Circuit 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 12. Four Times Boosting Circuit    
+*The VCI voltage range must be set so that the VOUT voltage does not exceed the absolute maximum  
+rated value 
+ 
+ VCI
+ V SS
+ VOUT
+ 
+ C3+
+ C1-
+ C1+
+ C2+
+ C2-
+ VCI 
+ V SS 
+ VOUT 
+  
+ C3+ 
+ C1- 
+ C1+ 
+ C2+ 
+ C2- 
+VDD 
+VCI VCI 
+VSS 
+VOUT=3 ×VCI 
+C1 
+C1 
+C1 
+VDD 
+VCI 
+C1 
+C1 
+VCI 
+VSS 
+VOUT=2 ×VCI 
+ VCI 
+ V SS 
+ VOUT 
+  
+ C3+ 
+ C1- 
+ C1+ 
+ C2+ 
+ C2- 
+VDD 
+VCI 
+C1 
+C1 
+VCI 
+VSS 
+VOUT=4 ×VCI 
+C1 
+C1 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 24 Oct.2007 
+Voltage Regulator Circuits 
+The function of the internal Voltage Regulator circuits is to determine liquid crystal operating voltage, V0, by 
+adjusting resistors, Ra and Rb, within the range of |V0| < |VOUT|. Because VOUT is the operating Voltage of 
+operational-amplifier circuits shown in figure 13, it is necessary to be applied internally or externally. 
+ 
+For the Eq. 1, we determine V0 by Ra, Rb and V EV. The Ra and Rb are connected internally or externally ty 
+IRS pin. And VEV called the voltage of electronic volume is determined by Eq. 2, where the parameter α is the 
+value selected by instruction, “Set Reference Voltage Register”, within the range 0 to 63. V REF voltage at 
+Ta=25℃ is shown in table 11-1. 
+                   Rb 
+V0 = ( 1 +            ) x VEV  [V] ---- (Eq. 1) 
+                   Ra 
+ 
+                   (63-α) 
+Vev = ( 1 -              ) x VREF  [V] ---- (Eq. 2) 
+                    162 
+ 
+ 
+Table 11-1. Vref Voltage at Ta = 25℃ 
+Device Temp. coefficient V REF [V] 
+Internal power supply -0.05%/℃ 2.1 
+ 
+ 
+ 
+Table 11-2. Electronic Contrast Control Register (64 Steps) 
+SV5 SV4 SV3 SV2 SV1 SV0 Reference voltage 
+Parameter (α) V0 Contrast
+0 0 0 0 0 0 0 Minimum Low 
+0 0 0 0 0 1 1   
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+1 0 0 0 0 0 32 (default) : : 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+1 1 1 1 1 0 62   
+1 1 1 1 1 1 63 Maximum High 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 25 Oct.2007 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 13. Internal Voltage Regulator Circuit 
+GND
+VOUT
+-
++
+VEV 
+VSS 
+V0 
+Rb 
+VR 
+Ra 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 26 Oct.2007 
+In Case of Using Internal Resistors, Ra and Rb. (IRS = “H”) 
+ 
+When IRS pin is “H”, resistor Ra is connected internally between VR pin and V SS, and Rb is connected 
+between V0 and VR. We determine V0 by two instructions , “Regulator Resistor Select” and “Set Reference 
+Voltage”. 
+ 
+Table 12. Internal Rb / Ra Ratio depending on 3-bit Data (R2 R1 R0) 
+ 
+3-bit data settings (R2 R1 R0) 
+0 0 0 0 0 1 0 1 0 0 1 1 1 0 0 1 0 1 1 1 0 1 1 1 
+1+(Rb / Ra) 4.5 5 5.5 6 6.5 7 7.5 8 
+ 
+ 
+The following figure shows V0 voltage measured by adjusting internal regulator resistor ratio (Rb / Ra) and 
+6-bit electronic volume registers for each temperature coefficient at Ta = 25℃. 
+ 
+ 
+ 
+Figure 14. Electronic Volume Level 
+ 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 27 Oct.2007 
+In Case of Using External Resistors, Ra and Rb. (IRS = “L”) 
+When IRS pin is “L”, it is necessary to connect external regulator resistor Ra between VR and V SS, and Rb 
+between V0 and VR. 
+ 
+Example : For the following requirements 
+ 
+1. LCD driver voltage, V0 = 10V 
+2. 6-bit reference voltage register = (1, 0, 0, 0, 0, 0) 
+3. Maximum current flowing Ra, Rb = 1 µA 
+ 
+ 
+From Eq. 1 
+                 Rb 
+10 = ( 1 +            ) x V
+EV   [V] ---- (Eq. 3) 
+                   Ra 
+ 
+From Eq. 2 
+                    (63-32) 
+V
+EV = ( 1 -                  ) x 2.1 ≅ 1.7   [V] ---- (Eq. 4) 
+                     162 
+ 
+From requirement 3. 
+     10 
+                = 1 [µA] ---- (Eq. 5) 
+ Ra + Rb 
+ 
+ 
+ 
+From equations Eq. 3, 4 and 5 
+Ra    1.7 [MΩ] 
+Rb    8.3 [MΩ] 
+ 
+The following table shows the range of V0 depending on the above requirements. 
+ 
+Table 13. V0 Depending on Electronic Volume Level 
+ 
+Electronic volume level 
+0 …… 32 …… 63 
+V0 7.55 …… 10.00 …… 12.35 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 28 Oct.2007 
+Voltage Follower Circuits 
+ 
+VLCD voltage (V0) is resistively divided into four  voltage levels (V1, V2, V3 and V4) and those output 
+impedance are converted by the Voltage Follower for increasing are capability. The following table shows the 
+relationship between V1 to V4 level and each duty ratio. 
+ 
+Table 14. The Relationship between V1 to V4 Level and Duty Ratio 
+LCD bias V1 V2 V3 V4 
+1/7 (6/7) x V0 (5/7) x V0 (2/7) x V0 (1/7) x V0 
+1/9 (8/9) x V0 (7/9) x V0 (2/9) x V0 (1/9) x V0 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 29 Oct.2007 
+REFERENCE CIRCUIT EXAMPLES 
+ 
+VDD 
+C1 
+C1 
+C1 
+C1 
+C2 
+C2 
+C2 
+C2 
+C2 
+VSS 
+VDD 
+C1
+C1
+C1
+C1
+C2
+C2
+C2
+C2
+C2
+VSS 
+VSS
+When using internal regulator resistors When not using internal regulator resistors 
+Ra Rb
+MSIRS
+VCI
+Vss
+VOUT
+C3+
+C1-
+C1+
+C2+
+C2-
+VR
+V0
+V1
+V2
+V3
+V4
+MSIRS
+VCI
+Vss
+VOUT
+C3+
+C1-
+C1+
+C2+
+C2-
+VR
+V0
+V1
+V2
+V3
+V4
+Figure 15. When Using all Internal LCD Power Circuits (VCI = VDD, 4-time V/C : ON, V/R : ON, V/F : ON) 
+ 
+ 
+ 
+VDD 
+C2 
+C2 
+C2 
+C2 
+C2 
+VSS 
+VDD 
+C2
+C2
+C2
+C2
+C2
+VSS 
+VSS
+When using internal regulator resistors When not using internal regulator resistors 
+External 
+Power 
+Supply 
+External
+Power 
+Supply
+Ra Rb
+MSIRS
+VCI
+Vss
+VOUT
+C3+
+C1-
+C1+
+C2+
+C2-
+VR
+V0
+V1
+V2
+V3
+V4
+MSIRS
+VCI
+Vss
+VOUT
+C3+
+C1-
+C1+
+C2+
+C2-
+VR
+V0
+V1
+V2
+V3
+V4
+ 
+Figure 16. When Using some Internal LCD Power Circuits (VCI = VDD, V/C : OFF, V/R : ON, V/F : ON) 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 30 Oct.2007 
+ 
+MSIRS
+VCI
+Vss
+VOUT
+C3+
+C1-
+C1+
+C2+
+C2-
+VR
+V0
+V1
+V2
+V3
+V4
+ 
+VDD 
+VSS 
+External 
+Power 
+Supply 
+Value of external Capacitance 
+Item Value Unit
+C1
+C2
+1.0 to 4.7
+0.47 to 1.0
+uF
+ 
+Figure 17. When Not Using any Internal LCD Power Circuits 
+(VCI = VDD, V/C : OFF, V/R : OFF, V/F : OFF) 
+ 
+ 
+*C1 and C2 are determined by the size of the LCD being driven. 
+ Select a value that will stabilize the liquid crystal drive voltage. 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 31 Oct.2007 
+RESET CIRCUIT 
+Setting RESETB to “L” or Reset instruction can initialize internal function. 
+When RESETB becomes “L”, following procedure is occurred. 
+ 
+Display ON / OFF : OFF 
+Entire display ON / OFF : OFF (normal) 
+ADC select : OFF (normal) 
+Reverse display ON / OFF : OFF (normal) 
+Power control register (VC, VR, VF) = (0, 0, 0) 
+Serial interface internal register data clear 
+On-chip oscillator OFF 
+Power save release 
+Read-modify-write : OFF 
+SHL select : OFF (normal) 
+Static indicator mode : OFF 
+Static indicator register : (S1, S0) = (0, 0) 
+Display start line : 0 (first) 
+Column address : 0 
+Page address : 0 
+Regulator resistor select register : (R2, R1, R0) = (0, 0, 0) 
+LCD power supply bias ratio : 1/9 bias 
+Reference voltage control register : (SV5, SV4, SV3, SV2, SV1, SV0) = (1, 0, 0, 0, 0, 0) 
+Test mode release 
+n-Line alternating current reversal drive reset 
+n-Line alternating current reversal register : (NL3, NL2, NL1, NL0) = (0, 0 ,0, 0) 
+OTP program control : (OTPADJ,OTPPON) = (1, 0) 
+External capacitor discharge function enable 
+ 
+When RESET instruction is issued, following procedure is occurred. 
+ 
+Read-modify-write : OFF 
+Static indicator mode : OFF 
+Static indicator register : (S1, S0) = (0, 0) 
+SHL select : OFF (normal) 
+Display start line : 0 (first) 
+Column address : 0 
+Rage address : 0 
+Regulator resistor select register : (R2, R1, R0) = (0, 0, 0) 
+Reference voltage control register : (SV5, SV4, SV3, SV2, SV1, SV0) = (1, 0, 0, 0, 0, 0) 
+Test mode release 
+ 
+ 
+While RESETB is “L” or Reset instruction is executed, no instruction except read status could be accepted. 
+Reset status appears at DB4 becomes “L”, any instruction can be accepted. RESETB must  be connected to 
+the reset pin of the MPU, and initialize the MPU and this LSI at the same time. The initialization by RESETB is 
+essential before used. 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 32 Oct.2007 
+INSTRUCTION DESCRIPTION 
+ 
+Table 15. Instruction Table 
+× : Don’t care 
+INSTRUCTION A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 Description 
+Display ON / OFF 0 0 1 0 1 0 1 1 1 DON
+Turn on/off LCD panel 
+When DON = 0 : display OFF 
+When DON = 1 : display ON 
+Initial display line 0 0 0 1 ST5 ST4 ST3 ST2 ST1 ST0 Specify DDRAM line for COM0 
+Set page address 0 0 1 0 1 1 P3 P2 P1 P0 Set page address 
+Set column address MSB 0 0 0 0 0 1 Y7 Y6 Y5 Y4 Set column address MSB 
+Set column address LSB 0 0 0 0 0 0 Y3 Y2 Y1 Y0 Set column address LSB 
+Read status 0 1 BUSY ADC ON/OFF RESETB 0 0 0 0 Read the internal status 
+Write display data 1 0 Write data Write data into DDRAM 
+Read display data 1 1 Read data Read data from DDRAM 
+ADC select 0 0 1 0 1 0 0 0 0 ADC
+Select SEG output direction 
+When ADC = 0 : normal direction
+        (SEG0 → SEG223) 
+when ADC = 1 : reverse 
+direction (SEG223 → SEG0) 
+Reverse display ON / OFF 0 0 1 0 1 0 0 1 1 REV
+Select normal / reverse display 
+When REV = 0 : normal display
+When REV = 1 : reverse display
+Entire display ON / OFF 0 0 1 0 1 0 0 1 0 EON
+Select normal / entire display ON
+When EON = 0 : normal display
+When EON = 1 : entire display 
+ON 
+LCD bias select 0 0 1 0 1 0 0 0 1 BIAS Select LCD bias 
+Set modify-read 0 0 1 1 1 0 0 0 0 0 Set modify-read mode 
+Reset modify-read 0 0 1 1 1 0 1 1 1 0 Release modify-read mode 
+Reset 0 0 1 1 1 0 0 0 1 0 Initialize the internal functions 
+SHL select 0 0 1 1 0 0 SHL × × × 
+Select COM output direction 
+When SHL = 0 : normal direction
+        (COM0 → COM63) 
+When SHL = 1 : reverse direction
+        (COM63 → COM0) 
+Power control 0 0 0 0 1 0 1 VC VR VF Control power circuit operation 
+Regulator resistor select 0 0 0 0 1 0 0 R2 R1 R0 Select internal resistance ratio of 
+the regulator resistor 
+Set reference voltage   
+mode 0 0 1 0 0 0 0 0 0 1 Set reference voltage mode 
+Set reference voltage 
+register 0 0 × × SV5 SV4 SV3 SV2 SV1 SV0 Set reference voltage register 
+Set static indicator mode 0 0 1 0 1 0 1 1 0 SM Set static indicator mode 
+Set static indicator register 0 0 × × × × × × S1 S0 Set static indicator register 
+Power save 0 0 1 0 1 0 1 0 0 SAV
+Select power save mode 
+When SAV = 0 : Stand-by 
+When SAV = 1 : Sleep 
+Power save reset 0 0 1 1 1 0 0 0 0 1 Reset power save 
+Set n-Line reversal drive 
+register 0 0 0 0 1 1 NL3 NL2 NL1 NL0 Set the number of line reversal 
+drive line 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 33 Oct.2007 
+n-Line reversal drive reset 0 0 1 1 1 0 0 1 0 0 Reset the line reversal drive 
+Built-in oscillator ON 0 0 1 0 1 0 1 0 1 1 Start the built-in oscillator circuit
+External capacitor 
+discharge 0 0 0 1 1 1 0 DISC DISC = 000 (enable) 
+DISC = 111 (disable) 
+NOP 0 0 1 1 1 0 0 0 1 1 Non-Operation command 
+Test 0 0 1 1 1 1 × × × × Don’t use this instruction 
+Set OTP program 0 0 1 0 0 1 0 0 0 0 Set OTP program mode 
+OTP program control 0 0 OTPA
+DJ 
+OTPP
+ON x x x x x x 
+OTP control option 
+OTPADJ = 1:OTP use 
+OTPADJ = 0:OTP ignore 
+OTPPON =1:OTP program 
+enable 
+OTPPON = 0:OTP program 
+disable  
+Set contrast offset mode (1) 0 0 1 0 0 1 0 0 0 1 Set contrast offset mode (1) 
+Set contrast offset (1) 0 0 ×  × CTA5 CTA4 CTA3 CTA2 CTA1 CTA0 Set contrast offset register (1) 
+Set contrast offset mode (2) 0 0 1 0 0 1 0 0 1 0 Set contrast offset mode (2) 
+Set contrast offset (2) 0 0 ×  × × CTB4 CTB3 CTB2 CTB1 CTB0 Set contrast offset register (2) 
+Set contrast offset mode (3) 0 0 1 0 0 1 0 0 1 1 Set contrast offset mode (3) 
+Set contrast offset (3) 0 0 ×  × × CTC4 CTC3 CTC2 CTC1 CTC0 Set contrast offset register (3) 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 34 Oct.2007 
+Display ON / OFF 
+Tums the Display ON or OFF 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 1 1 DON 
+DON = 1 : display ON 
+DON = 0 : display OFF 
+ 
+※ To avoid display data loss in display off , please re-write display ram data before display on execute. 
+ 
+Initial Display Line 
+Sets the line address of display RAM to determine the Initial Display Line. The RAM display data is 
+displayed at the top row (COM0 when SHL = L, COM63 when SHL = H) of LCD panel. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 1 ST5 ST4 ST3 ST2 ST1 ST0 
+ 
+ST5 ST4 ST3 ST2 ST1 ST0 Line address 
+0 0 0 0 0 0 0 
+0 0 0 0 0 1 1 
+: : : : : : : 
+1 1 1 1 1 0 62 
+1 1 1 1 1 1 63 
+ 
+ 
+Set Page Address 
+Sets the Page Address of display data RAM from the microprocessor into the Page Address register. Any 
+RAM data bit can be accessed when its Page Address and column address are specified. Along with the 
+column address, the Page Address defines the address of the display RAM to write or read display data. 
+Changing the Page Address doesn’t effect to the display status. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 1 P3 P2 P1 P0 
+ 
+P3 P2 P1 P0 Page 
+0 0 0 0 0 
+0 0 0 1 1 
+: : : : : 
+0 1 1 1 7 
+1 0 0 0 8 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 35 Oct.2007 
+Set Column Address 
+Sets the Column Address of display RAM from the microprocessor into the Column Address register. 
+Along with the Column Address, the Column Address defines the address of the display RAM to write or 
+read display data. When the microprocessor reads or writes display data to or from display RAM, Column 
+Addresses are automatically increased. 
+ 
+Set Column Address MSB 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 0 1 Y7 Y6 Y5 Y4 
+ 
+Set Column Address LSB 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 0 0 Y3 Y2 Y1 Y0 
+ 
+Y7 Y6 Y5 Y4 Y3 Y2 Y1 Y0 Column address
+0 0 0 0 0 0 0 0 0 
+0 0 0 0 0 0 0 1 1 
+: : : : : : : : : 
+1 1 1 1 1 1 1 0 254 
+1 1 1 1 1 1 1 1 255 
+ 
+ 
+Read Status 
+Indicates the internal status of the IST3020 
+ 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 1 BUSY ADC ON/OFF RESETB 0 0 0 0 
+ 
+Flag Description 
+BUSY 
+The device is busy when internal operation or reset. Any instruction is rejected until 
+BUSY goes Low. 
+0 : chip is active, 1 : chip is being busy. 
+ADC Indicates the relationship between RAM column address and segment driver 
+0 : reverse direction (SEG223 to SEG0), 1 : normal direction (SEG0 to SEG223) 
+ON/OFF Indicates display ON/OFF status 
+0 : display ON, 1 : display OFF 
+RESETB Indicates the initialization is in progress by RESETB signal  
+0 : chip is active, 1 : chip is being reset 
+ 
+ 
+ 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 36 Oct.2007 
+Write Display Data 
+8-bit data of display data from the microprocessor can be written to the RAM location specified by the 
+column address and page address. The column addres s is increased by 1 automatically so that the 
+microprocessor can continuously write data to the addressed page. 
+ 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+1 0 Write data 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+  
+ 
+ 
+ 
+  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 18. Sequence for Writing Display Data          Figure 19. Sequence for Reading Display Data 
+ 
+ 
+Data Read Display Data 
+8-bit data from display data RAM specified by the column address and page address can be read by this 
+instruction. As the column address is increased by 1 automatically af ter each this instruction, the 
+microprocessor can continuously can continuously read data from the addressed page. A dummy read is 
+required after loading an address into the column address register. Display data cannot be read through 
+the serial interface. 
+ 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+1 1 Read data 
+ 
+ 
+Set Page Address 
+Set Column Address 
+Data Write 
+Column = Column + 1 
+Optional Status 
+ Data Write Continue ? 
+Set Page Address 
+Set Column Address 
+Dummy Data Read 
+Column = Column + 1 
+Data Read
+Optional Status 
+Data Read Continue ? 
+Column = Column + 1 NO
+YES 
+NO 
+YES
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 37 Oct.2007 
+ADC Select (Segment Driver Direction Select) 
+Changes the relationship between RAM column addr ess and segment driver. The direction of segment 
+driver output pins can be reversed by software. This makes IC layout flexible in LCD module assembly. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 0 0 ADC 
+ADC = 0 : normal direction  (SEG0 to SEG223) 
+ADC = 1 : reverse direction  (SEG223 to SEG0) 
+ 
+Reverse Display ON / OFF 
+Reverses the display status on LCD panel without rewriting the contents of the display data RAM. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 1 1 REV 
+ 
+REV RAM bit data = “1” RAM bit data = “0” 
+0 (normal) LCD pixel is illuminated LCD pixel is not illuminated 
+1 (reverse) LCD pixel is not illuminated LCD pixel is illuminated 
+ 
+Entire Display ON / OFF 
+Forces the whole LCD points to be turned on regardless of the contents of the display data RAM. At this 
+time, the contents of the display data RAM are held. This instruction has priority over the reverse display 
+ON / OFF instruction. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 1 0 EON 
+EON = 0 : normal display 
+EON = 1 : entire display ON 
+ 
+Select LCD Bias 
+Selects LCD bias ratio of the voltage required for driving the LCD. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 0 1 BIAS 
+BIAS = 0 : 1/9 
+BIAS = 1 : 1/7 
+ 
+Set Modify-Read 
+This instruction stops the automatic increment of the column address by the read display data instruction, 
+but the column address is still increa sed by the write display data instru ction. And it reduces the load of 
+microprocessor when the data of a specific area is repeatedly changed during cursor blinking or others. 
+This mode is canceled by the reset Modify-read instruction. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 0 0 0 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 38 Oct.2007 
+Reset Modify-Read 
+This instruction cancels the Modify-read mode, and ma kes the column address return to its initial value 
+just before the set Modify-read instruction is started. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 1 1 1 0 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 20. Sequence for Cursor Display 
+ 
+Reset 
+This instruction resets initial display line, column address, page address, and common output status select 
+to their initial status, but dose not affect the contents of display data RAM. This instruction cannot initialize 
+the LCD power supply, which is initialized by the RESETB pin. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 0 1 0 
+ 
+ 
+ 
+Set Page Address
+Set Column Address (N)
+Set Modify-Read
+Dummy Read
+Data Read
+Reset Modify-Read
+Change Complete ? 
+Data Write
+Return Column Address (N)
+NO 
+YES
+Data Process 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 39 Oct.2007 
+SHL Select (Common Output Mode Select) 
+COM output scanning direction is selected by this in struction which determines the LCD driver output 
+status. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 0 0 SHL × × × 
+× : Don’t care 
+SHL = 0 : normal direction  (COM0 to COM63) 
+SHL = 1 : reverse direction  (COM63 to COM0) 
+ 
+Power Control 
+Selects on of eight power circuit functions by using 3-bit register. An external power supply and part of 
+internal power supply functions can be used simultaneously. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 1 0 1 VC VR VF 
+ 
+VC VR VF Status of internal power supply circuits 
+0 
+1   Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+ 0 
+1  Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+  0 
+1 
+Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+ 
+ 
+Regulator Resistor Select 
+Selects resistance ratio of the internal resistor used in the internal voltage regulator. See voltage regulator 
+section in power supply circuit. Refer to the table 12. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 1 0 0 R2 R1 R0 
+ 
+R2 R1 R0 (1 + Rb / Ra) ratio 
+0 0 0              4.5 (default) 
+0 0 1 5.0 
+0 1 0 5.5 
+0 1 1 6.0 
+1 0 0 6.5 
+1 0 1                                                        7.0 
+1 1 0 7.5 
+1 1 1 8.0 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 40 Oct.2007 
+Reference Voltage Select 
+Consists of 2-byte instruction. The 1 st instruction sets reference voltage mode, the 2 nd one updates the 
+contents of reference voltage register. After second instruction, reference voltage mode is released. 
+ 
+The 1st instruction : Set Reference Voltage Select Mode 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 0 0 0 0 1 
+ 
+The 2nd instruction : Set Reference Voltage Register 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 × × SV5 SV4 SV3 SV2 SV1 SV0 
+ 
+SV5 SV4 SV3 SV2 SV1 SV0 Reference voltage 
+Parameter (α) V0 Contrast
+0 0 0 0 0 0 0 Minimum Low 
+0 0 0 0 0 1 1   
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+1 0 0 0 0 0 32 (default) : : 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+: 
+1 1 1 1 1 0 62   
+1 1 1 1 1 1 63 Maximum High 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 21. Sequence for Setting the Reference Voltage 
+ 
+ 
+ 
+ 
+ 
+ 
+Setting Reference Voltage Start
+1st instruction for Mode Setting
+2nd instruction for Register Setting
+Setting Reference Voltage End
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 41 Oct.2007 
+Set Static Indicator State 
+Consists of two bytes instruction. The first byte instruction (set Static Indicator mode) enables the second 
+byte instruction (set Static Indicator register) to be valid. The first byte sets the Static Indicator ON / OFF. 
+When it is ON, the second byte updates the contents of Static Indicator register without issuing any other 
+instruction and this Static Indicator state is released after setting the data of indicator register. 
+ 
+The 1
+st instruction : Set Static Indicator Mode (NO / OFF) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 1 0 SM 
+SM = 0 : static indicator OFF 
+SM = 1 : static indicator ON 
+ 
+The 2nd instruction : Set Static Indicator Register 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 × × × × × × S1 S0 
+ 
+S1 S0 Status of static indicator output 
+0 0 OFF 
+0 1 ON (about 0.5 second blinking) 
+1 0 ON (about 1.0 second blinking) 
+1 1 ON (always ON) 
+ 
+ 
+Power Save 
+This command makes the static indicator enter t he power save mode and can greatly reduce the power 
+consumption. The power save mode consists of the sleep and stand-by mode. The operating mode before 
+the display data and power save activation is held in the sleep and stand-by modes, and the display data 
+RAM can also be accessed from the MPU. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 0 0 SAV 
+SAV = 0 : stand-by mode 
+SAV = 1 : sleep mode 
+ 
+z Stand-by mode 
+This command stops the operation of the duty LCD display system and operations only the static drive 
+system for indicators. Consequently the minimum curre nt consumption required fo r the static drive is 
+obtained. The internal state in the stand-by mode is as follows: 
+(1) The LCD power supply circuit is stopp ed. The oscillator circuit is operated. 
+(2) The duty drive system liquid crystal drive circuit is stopped and the segment and common drivers 
+output the V
+SS level. The static drive system is operated. 
+ 
+z Sleep mode 
+This command stops all the operations of LCD display systems, and can reduce the power consumption 
+approximate to the static current w hen they are not accessed from MPU.  The internal state in the sleep 
+mode is as follows: 
+(3) The oscillator circuit and the LCD power supply circuit are stopped. 
+(4) All liquid crystal drive circuit is stopped and the segment and common drivers output the VSS level. 
+ 
+※ The instruction or data is written must be waiting for 100ms after power save completed. 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 42 Oct.2007 
+Power Save Reset 
+This command resets the power save mode and returns the state before power save activation. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 0 0 1 
+ 
+※ The instruction or data is written must be waiting for 100ms after power save reset completed. 
+※ To avoid display data loss in power save mode, please re-write display ram data before power save 
+reset execute. 
+ 
+ 
+n-Line Reversal Drive Register Set 
+This command sets the number of reversal lines of the liquid crystal drive in the register. 2 to 16 lines can 
+be set. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 1 1 PL3 PL2 PL1 PL0 
+ 
+PL3 PL2 PL1 PL0 Line of reversal lines 
+0 0 0 0 — 
+0 0 0 1 2 
+0 0 1 0 3 
+- - - - ↓ 
+0 1 1 1 15 
+1 1 1 1 16 
+ 
+ 
+n-Line Reversal Drive Reset 
+This command resets the n-line reversal alternating current drive and returns to the normal 2-frame 
+reversal alternating current drive system. The value of the n-line reversal alternating current drive register 
+is not changed. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 1 0 0 
+ 
+ 
+Built-in Oscillator Circuit ON / OFF 
+This command starts the operation of the built-in o scillator circuit. This command is valid only for the 
+master operation (MS=HIGH) and built-in oscillator circuit valid (CLS=HIGH) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 1 0 1 1 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 43 Oct.2007 
+External Capacitor discharge 
+This command turn on/off the discharge function for ex ternal capacitor (V0 ~ V5) of power follower, the 
+function can prevent the residual display line after power off or sleep/stand-by mode. (The procedure for 
+discharge function, please refer Figure 23 on page 47) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 DISC 
+      DISC = 000 : discharge function enable 
+      DISC = 111 : discharge function disable 
+ 
+NOP 
+Non Operation Instruction 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 0 1 1 
+ 
+Test Instruction  
+These are the instruction for IC chip testing. Please do not use it. If the Test Instruction is used by accident, 
+it can be cleared by applying “0” signal to the RESB input pin or the reset instruction. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 1 × × × × 
+ 
+One Time Programming (OTP) control 
+The IST3020 provides OTP functions for contrast (3 times) offset adjustment. When these OTP bits have  
+been programmed after the next reset, the previous programmed values will be restored. The 
+programmed values will be kept at the embedded NV M (Non-Volatile Memory) and the values will be 
+restored even the power be turned off. 
+The OTP program mode setting is consists of 2-bytes instruction, the 1 st instruction enter  OTP program  
+mode, the 2nd one set the contents of OTP control register.  When OTPADJ is set to “0” (default = “1”), the 
+contrast offset adjustment function will be disable and only the original command (Set reference  voltage 
+instruction, page 39) setting will be effected. Before OTP program beginning, OTPPON must  set to “1” 
+(default = “0”), then program section start, after program has been finished, and set OTPON =”0”. 
+The 1st instruction : Set OTP Program Mode 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 1 0 0 0 0 
+ 
+The 2nd instruction : Set OTP Program Mode Register 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 OTPADJ OTPPON x x x x x x 
+OTPADJ = 0 : Contrast offset value is invalid 
+OTPADJ = 1 : Contrast offset value is valid 
+OTPPON = 0 : OTP programming disable 
+OTPPON = 1 : OTP programming enable 
+ 
+The contrast offset setting is consists of 2-bytes instruction, the 1st instruction sets contrast offset mode, 
+the 2nd one updates the contents of contrast  offset register. When OTPADJ set to “1”, the final contrast 
+adjustment is calculation by this equation “Contrast = SV + CTA + CTB + CTC”, before OTP programming, 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 44 Oct.2007 
+the default value of CTA, CTB and CTC are “0”, the contrast within the range 0 to 63, please don’t let the 
+calculated output be overflow and cause some expected results. 
+The 1st instruction : Set OTP Contrast offset Mode (1) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 1 0 0 0 1 
+ 
+The 2nd instruction : Set OTP Contrast offset Register (1) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 x x CTA5 CTA4 CTA3 CTA2 CTA1 CTA0 
+ 
+The 1st instruction : Set OTP Contrast offset Mode (2) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 1 0 0 1 0 
+ 
+The 2nd instruction : Set OTP Contrast offset Register (2) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 x x x CTB4 CTB3 CTB2 CTB1 CTB0 
+ 
+The 1st instruction : Set OTP Contrast offset Mode (3) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 1 0 0 1 1 
+ 
+The 2
+nd instruction : Set OTP Contrast offset Register (3) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 x x x CTC4 CTC3 CTC2 CTC1 CTC0 
+ 
+CTA5 CTA4 CTA3 CTA2 CTA1 CTA0 Offset Value
+0 1 1 1 1 1 +31 
+0 1 1 1 1 0 +30 
+- - - - - - ↓ 
+0 0 0 0 0 0 0 
+- - - - - - ↓ 
+1 0 0 0 0 1 -31 
+1 0 0 0 0 0 -32 
+ 
+CTB4 
+CTC4 
+CTB3 
+CTC3 
+CTB2 
+CTC2 
+CTB1 
+CTC1 
+CTB0 
+CTC0 Offset Value
+0 1 1 1 1 +15 
+- - - - - ↓ 
+0 0 0 0 0 0 
+- - - - - ↓ 
+1 0 0 0 0 -16 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 45 Oct.2007 
+OTP Programming Flow 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Close OTP Programming Section 
+ Write Command (90H) : Set OTPPON=0 
+Chip reset 
+  After chip reset, the previous programmed
+       OTP data will be restored 
+Enter OTP Programming Section 
+ Write Command (90H) : Set OTPPON=1 
+Wait > 1 ms 
+OTP Power Input  
+ Input VPP = 6.5V 
+Wait  > 1 ms 
+Normal Operation 
+ Keep VPP floating 
+Write OTP Command 
+ Write Command (91H ~ 93H) 
+ Set Contrast Offset (CTA,CTB or CTC) 
+NOTICE 
+ The 1
+st
+ CT adjustment MUST program 91h, the 2
+nd
+ CT adjustment MUST program 92h, and the 3
+rd
+ CT adjustment MUST 
+program 93h. 
+ If the 1
+st
+ time CT adjustment is not satisfied, user can try the 2
+nd
+ or 3
+rd
+ time CT adjustment by programming 92h/93h, and 
+then the CT offset value will be accumulated automatically. 
+ The  2
+nd
+ or 3
+rd
+ time CT adjustment MUST after 1
+st
+ time CT adjustment, otherwise the 2
+nd
+ or 3
+rd
+ time CT adjustment will be 
+        ignore. 
+OTP Power Release  
+ Input VPP back to floating state 
+Wait > 1 ms 
+Wait > 1 ms 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 46 Oct.2007 
+Referential Instruction Setup Flow (1) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 22. Initializing with the Built-in Power Supply Circuits (Normal mode) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+User System Setup by External Pins 
+Power ON (VDD – VSS ) Keeping the RESETB Pin = “L” 
+Waiting for Stabilizing the Power 
+RESETB Pin = “H”
+Start of Initialization 
+User Application Setup by Internal Instructions 
+[Built-in Oscillator ON] 
+[ADC Select] 
+[SHL Select] 
+[LCD Bias Select] 
+User LCD Power Setup by Internal Instructions 
+[Voltage Converter ON]
+User LCD Power Setup by Internal Instructions 
+[Voltage Regulator ON] 
+User LCD Power Setup by Internal Instructions 
+[Voltage Follower ON] 
+User LCD Power Setup by Internal Instructions 
+[Regulator Resistor Select] 
+[Reference Voltage Register Set] 
+End of Initialization
+Waiting for Stabilizing the LCD Power Levels
+Waiting for  ≥ 1ms 
+Waiting for  ≥ 1ms 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 47 Oct.2007 
+Referential Instruction Setup Flow (2) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 23. Initializing with the Built-in Power Supply Circuits (Power save mode) 
+ 
+ 
+ 
+User System Setup by External Pins 
+Power ON (VDD – GND ) Keeping the RESETB Pin = “L” 
+Waiting for Stabilizing the Power 
+RESETB Pin = “H”
+Start of Initialization 
+User Application Setup by Internal Instructions 
+[ADC Select] 
+[SHL Select] 
+[LCD Bias Select] 
+User LCD Power Setup by Internal Instructions 
+[Regulator Resistor Select] 
+[Reference Voltage Register Set] 
+End of Initialization
+Waiting for Stabilizing the LCD Power Levels
+Set Sleep Mode
+Release Sleep Mode
+Disable discharge function 
+Enable discharge function 
+Waiting for ≥ 100ms 
+Waiting for ≥ 100ms 
+Re-write display ram data 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 48 Oct.2007 
+Referential Instruction Setup Flow (3) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 24. Data Displaying 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+End of Data Display 
+End of initialization 
+Display Data RAM Addressing by Instruction 
+[Initial Display Line] 
+[Set Page Address] 
+[Set Column Address] 
+Write Display ON / OFF by Instruction 
+[Display ON / OFF] 
+Turn Display ON / OFF by Instruction 
+[Display ON / OFF] 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 49 Oct.2007 
+Referential Instruction Setup Flow (4) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 25. Power OFF 
+ 
+ 
+ 
+Optional Status 
+Turn Display ON / OFF by Instruction 
+[Display OFF] 
+User LCD Power Setup by Internal Instructions 
+[Voltage Regulator OFF] 
+User LCD Power Setup by Internal Instructions 
+[Voltage Follower OFF] 
+User LCD Power Setup by Internal Instructions 
+[Voltage Converter OFF] 
+Power OFF (VDD-VSS) 
+Waiting for  ≥ 50ms
+Waiting for  ≥ 1ms 
+Waiting for  ≥ 1ms 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 50 Oct.2007 
+SPECIFICATIONS 
+ABSOLUTE MAXIMUM RATINGS 
+Table 16. Absolute Maximum Ratings 
+Parameter Symbol Rating Unit 
+Supply voltage range 
+VDD1 
+VDD2 - 0.3 to +7.0 V 
+VLCD -0.3 to +17.0 V 
+Input voltage range VIN -0.3 to VDD + 0.3 V 
+Operating temperature range T OPR -40 to +85 ℃ 
+Storage temperature range T STR -55 to +125 ℃ 
+NOTES: 
+ 
+1. VDD and VLCD are based on VSS = 0V 
+2. Voltages V0 ≥ V1 ≥ V2 ≥ V3 ≥ V4 ≥ VSS must always be satisfied. (VLCD = V0 – VSS) 
+3. If supply voltage exceeds its absolute maximum range, this LSI may be damaged permanently. 
+It is desirable to use this LSI under electrical characteristic conditions during general operation. 
+Otherwise, this LSI may malfunction or reduced LSI reliability may result. 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 51 Oct.2007 
+DC CHARACTERISTICS 
+ 
+Table 17. DC Characteristics 
+ 
+(Vss = 0V, VDD = 2.4 to 3.6V, Ta = -40 to 85℃) 
+Item Symbol Condition Min.  Typ. Max. Unit Pin used
+Operating Voltage(1) VDD1 
+VDD2  2.4 - 3.6 V VDD *1 
+Operating Voltage(2) V0  4.5 - 15.0 V V0 *2 
+Input voltage 
+High V IH  0.8 VDD - V DD 
+V *3 
+Low V IL  V SS - 0.2 V DD 
+Output voltage 
+High V OH I OH = -0.5mA 0.8 V DD - V DD 
+V *4 
+Low V OL I OL = 0.5mA V SS - 0.2 V DD 
+Input leakage current I IL V IN = VDD or VSS -1.0 - +1.0 µA *5 
+Output leakage current I OZ V IN = VDD or VSS -3.0 - +3.0 µA *6 
+LCD driver ON  
+Resistance RON Ta = 25℃, V0 = 8V - 2.0 3.0 k Ω SEGn 
+COMn *7
+Oscillator 
+frequency 
+Fosc f OSC 
+Ta = 25℃ 
+17.6 22.0 26.4 kHz CL  External fCL 17.6 22.0 26.4 
+Voltage converter 
+input voltage VCI 
+×2 2.4 - 3.6 
+V VCI ×3 2.4 - 3.6 
+×4 2.4 - 3.6 
+Voltage converter 
+output voltage VOUT ×2 / ×3 / ×4  voltage 
+conversion   (no-load) 95 99 - % VOUT 
+Voltage regulator 
+operating voltage VOUT  6.0 - 15.0 V VOUT 
+Voltage follower 
+operating voltage V0  4.5 - 14.0 V V0 *8 
+Reference voltage V REF Ta = 25℃ -0.05%/℃ 2.03 2.1 2.17 V *9 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 52 Oct.2007 
+Dynamic Current Consumption (1) when the Built-in Power Circuit is OFF (At Operate Mode) 
+(Ta = 25℃) 
+Item Symbol Condition Min. Typ. Max. Unit Pin used
+Dynamic current 
+consumption (1) IDD1 
+VDD = 3.0V 
+V0 – VSS = 11.0V 
+Display pattern OFF 
+- 15 23 µA *10 
+ 
+ 
+Dynamic Current Consumption (2) when the Built-in Power Circuit is ON (At Operate Mode) 
+(Ta = 25℃) 
+Item Symbol Condition Min. Typ. Max. Unit Pin used
+Dynamic current 
+consumption (2) IDD2 
+VDD = 3.0V 
+(VCI = Vdd, 4 times boosting)
+V0 – VSS = 11.0V 
+Display pattern OFF 
+Normal power mode 
+- 40 60 µA *11 
+Dynamic current 
+consumption (2) IDD2 
+VDD = 3.0V 
+(VCI = Vdd, 4 times boosting)
+V0 – VSS = 11.0V 
+Display pattern checker 
+Normal power mode 
+- 150 200 µA *12 
+ 
+ 
+Current Consumption during Power Save Mode 
+(Ta = 25℃) 
+Item Symbol Condition Min. Typ. Max. Unit Pin used
+Sleep mode 
+current  IDD1 During sleep - - 2.0 µA  
+Standby mode 
+current  IDD2 During standby - - 30.0 µA  
+ 
+[* Remark Solves] 
+*1. Though the wide range of operating voltages is guaranteed, a spike voltage change may affect the voltage assurance 
+during access from the MPU. 
+*2. In case of external power supply is applied. 
+*3. CS1B, CS2, A0, DB0 to DB7, RDB, WRB, RESETB, MS, C86, PS, IRS, CLS, CL, FR, SYNC, DOFB pins. 
+*4. DB[7:0], FR, FRS, DOFB, CL pins. 
+*5. CS1B, CS2, A0, DB [7:0], RDB, WRB, RESETB, MS, C86, PS, IRS, CLS, CL, FR, SYNC, DOFB pins. 
+*6. Applies when the DB [7:0], FR, FRS, DOFB, and CL pins are in high impedance. 
+*7. Resistance value when ± 0.1[mA] is applied during the ON status of the output pin SEGn or COMn. 
+RON= ∆V / 0.1 [KΩ] (∆V: voltage change when ± 0.1[mA] is applied in the ON status.) 
+*8. The voltage regulator circuit adjusts V0 within the voltage follower operating voltage range 
+*9. On-chip reference voltage source of the voltage regulator circuit to adjust V0.  
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 53 Oct.2007 
+*10,11. Applies to the case where the on-chip oscillation circuit is used and no access is made from the MPU. 
+The current consumption, when the built-in power supply circuit is ON or OFF. 
+The current flowing through voltage regulation resistors (Ra and Rb) is not included. 
+It does not include the current of the LCD panel capacity, wiring capacity, etc. 
+ 
+ 
+ 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 54 Oct.2007 
+AC CHARACTERISTICS 
+ 
+Read / Write Characteristics (8080-series MPU) 
+                        
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 26. Read / Write Characteristics (8080-series MPU) 
+ 
+ 
+ 
+ 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+Address setup time 
+Address hold time A0 tAS80 
+tAH80 
+0 
+0 - - ns  
+System cycle time A0 t CY80 300 - - ns  
+Pulse width (WRB) WRB t PW80(W) 60 - - ns  
+Pulse width (RDB) RDB t PW80(R) 60 - - ns  
+Data setup time 
+Data hold time DB7 
+to 
+DB0 
+tDS80 
+tDH80 
+40 
+15 - - ns  
+Read access time 
+Output disable time 
+tACC80
+tOD80 
+- 
+10 - 140 
+100 ns C
+L = 100pF
+ 
+ 
+ 
+ 
+ 
+ 
+tAS80 t AH80
+tCY80
+tPW80(R) tPW80(W)
+tDH80tDS80
+tACC80 tOD80
+0.1VDD0.9VDD 
+A0 
+CS1B 
+(CS2=1) 
+DB0 to DB7
+(Write) 
+RDB, WRB 
+DB0 to DB7
+(Read) 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 55 Oct.2007 
+Read / Write Characteristics (6800-series Microprocessor) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 27. Read / Write Characteristics (6800-series Microprocessor) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+Address setup time 
+Address hold time A0 tAS68 
+tAH68 
+0 
+0 - - ns  
+System cycle time A0 t CY68 300 - - ns  
+Data setup time 
+Data hold time DB7 
+to 
+DB0 
+tDS68 
+tDH68 
+40 
+15 - - ns  
+Access time 
+Output disable time 
+tACC86
+tOD68 
+- 
+10 - 140 
+100 ns C L = 100pF
+Enable pulse 
+width 
+Read 
+Write RDB tPW68(R)
+tPW68(W) 60 - - -  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+tAS68 t AH68
+tCY68
+tPW68(R) tPW68(W)
+tDH68tDS68
+tACC86 tOD68
+0.1VDD 0.9VDD
+A0 
+CS1B 
+(CS2=1) 
+DB0 to DB7
+(Write) 
+REB 
+DB0 to DB7
+(Read) 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 56 Oct.2007 
+Serial Interface Characteristics 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 28. Serial Interface Characteristics 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+Serial clock cycle 
+SCLK high pulse width 
+SCLK low pulse width 
+DB6 
+(SCLK) 
+tCYS 
+tWHS 
+tWLS 
+250 
+100 
+100 
+- 
+- 
+- 
+- 
+- 
+- 
+ns  
+Address setup time 
+Address hold time A0 tASS 
+tAHS 
+150 
+150 
+- 
+- 
+- 
+- ns  
+Data setup time 
+Data hold time 
+DB7 
+(SID) 
+tDSS 
+tDHS 
+100 
+100 
+- 
+- 
+- 
+- ns  
+CS1B setup time 
+CS1B hold time CS1B tCSS 
+tCHS 
+150 
+150 
+- 
+- 
+- 
+- ns  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+tCSS
+tWHS
+tCYS 
+tDSS tDHS 
+tCHS
+tAHStASS 
+tWLS
+0.1VDD 0.9VDD
+A0 
+CS1B 
+(CS2=1) 
+DB7 
+(SID) 
+DB6 
+(SCLK) 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 57 Oct.2007 
+Reset Input Timing 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 29. Reset Input Timing 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+Reset low pulse width RESETB t RW 1.0 - - ns  
+Reset time - t R - - 1.0 ns  
+ 
+ 
+ 
+ 
+ 
+ 
+Display Control Output Timing 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 30. Display Control Output Timing 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+FR delay time FR t DFR - 20 80 ns C L = 50 pF
+ 
+ 
+ 
+ 
+RESETB 
+ 
+ 
+ 
+Internal 
+status During reset Reset complete 
+tR 
+tRW 
+CL 
+(OUT) 
+ 
+ 
+FR 
+tDFR 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 58 Oct.2007 
+ 
+REFERENCE APPLICATIONS 
+MICROPROCESSOR INTERFACE 
+In Case of Interfacing with 6800-series (PS = “H”, C86 = “H”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 31. Interfacing with 6800-series (PS = “H”, C86 = “H”) 
+ 
+ 
+In Case of Interfacing with 8080-series (PS = “H”, C86 = “L”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 32. Interfacing with 8080-series (PS = “H”, C86 = “H”) 
+ 
+ 
+In Case of Serial Interface (PS = “L”, C86 = “L”) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+6800-Series 
+MPU 
+CS1B 
+CS2 
+A0 
+RDB(E) 
+WRB(RW) 
+DB0 to DB7 
+RESETB 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+E 
+RW 
+DB0 to DB7 
+RESETB 
+      V
+DD 
+      VDD
+IST3020 
+ 
+ 
+ 
+8080-Series 
+MPU 
+CS1B 
+CS2 
+A0 
+RDB(E) 
+WRB(RW) 
+DB0 to DB7 
+RESETB 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+RDB 
+WRB 
+DB0 to DB7 
+RESETB 
+      V
+SS 
+      VDD
+IST3020 
+ 
+ 
+ 
+MPU 
+CS1B 
+CS2 
+A0 
+DB7(SID) 
+DB6(SCLK) 
+RESETB 
+DB0 to DB5 
+C86 
+PS 
+CS1B 
+CS2 
+A0 
+SID 
+SCLK 
+RESETB 
+ V
+DD OR VSS 
+VDD OR VSS 
+                VSS 
+IST3020 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 59 Oct.2007 
+Figure 33. Serial Interface (PS = “L”, C86 = “L”) 
+ 
+Connections between IST3020 and LCD Panel 
+Single Chip Structure 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+                     Figure 34. SHL = 1, ADC = 0                                     Figure 35. SHL = 1, ADC = 1 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+                     Figure 36. SHL = 0, ADC = 0                                     Figure 37. SHL = 0, ADC = 1 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+SEG0         ……………          SEG223
+IST3020 
+(Bottom View) 
+ 
+COM32
+: 
+COM63
+COMS
+COMS 
+COM0 
+: 
+COM31 
+♣   ♦   ♥   ♠   ® 
+♣   ♦   ♥   ♠   ® 
+64×224 pixels 
+♣   ♦   ♥   ♠   ® 
+♣   ♦   ♥   ♠   ® 
+64×224 pixels 
+SEG223          ……………          SEG0 
+IST3020 
+(Top View) 
+COM32
+: 
+COM63
+COMS
+COMS
+COM0
+: 
+COM31
+IST3020 
+(Top View) 
+ 
+SEG0         ……………          SEG223 
+COMS
+COM63
+: 
+COM32
+COM31 
+: 
+COM0 
+COMS 
+♣   ♦   ♥   ♠   ® 
+♣   ♦   ♥   ♠   ® 
+64×224 pixels 
+IST3020 
+(Bottom View) 
+ 
+SEG223          ……………          SEG0 
+COMS
+COM63
+: 
+COM32
+COM31
+: 
+COM0
+COMS
+♣   ♦   ♥   ♠   ® 
+♣   ♦   ♥   ♠   ® 
+64×224 pixels 
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 60 Oct.2007 
+Multiple Chip Structure  
+- 65COM (64COM + 1COMS) x 448SEG (224SEG x 2) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 38. SHL = 1, ADC = 1 
+ 
+ Connect the following pins of two chips each other: 
+- Display clock pins: CL, FR 
+- Display control pin: DOFB 
+- LCD power pins: V0, V1, V2, V3, V4 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 39. SHL = 0, ADC = 0 
+ 
+ Connect the following pins of two chips each other: 
+- Display clock pins: CL, FR 
+- Display control pin: DOFB 
+- LCD power pins: V0, V1, V2, V3, V4 
+ 
+IST3020 
+(Top View) 
+(Slave) 
+SEG0          ……………          SEG223 
+COM31
+: 
+COM0
+COMS
+COMS 
+COM63 
+: 
+COM32 
+IST3020 
+(Top View) 
+(Master) 
+SEG0         ……………          SEG223 
+COMS
+COM63
+: 
+COM32
+COM31 
+: 
+COM0 
+COMS 
+♣   ♦   ♥   ♠   ®
+♣   ♦   ♥   ♠   ®
+64×448 pixels
+SEG223          ……………          SEG0 
+IST3020 
+(Top View) 
+(Slave) 
+COM32
+: 
+COM63
+COMS
+COMS 
+COM0 
+: 
+COM31 
+SEG223         ……………          SEG0
+IST3020 
+(Top View) 
+(Master) 
+COMS
+COM0
+: 
+COM31
+COM32 
+: 
+COM63 
+COMS 
+♣   ♦   ♥   ♠   ®
+♣   ♦   ♥   ♠   ®
+64×448 pixels
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 61 Oct.2007 
+- 130COM (128COM + 2COMS) x 224SEG  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 40. 130COM (128COM + 2COMS) x 224SEG 
+ 
+ 
+ Connect the following pins of two chips each other: 
+- Display clock pins: CL, FR 
+- Display control pin: DOFB 
+- LCD power pins: V0, V1, V2, V3, V4 
+ 
+ Common / Segment output direction select 
+- Master chip: SHL = 0, ADC = 0 
+- Slave chip: SHL = 1, ADC = 1 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+IST3020 
+(Top View) 
+(Master) 
+SEG0          ……………          SEG223 
+COM31 
+: 
+COM0 
+COMS 
+COMS
+COM63
+: 
+COM32
+SEG223         ……………          SEG0
+IST3020 
+(Top View) 
+(Slave) 
+COMS
+COM0
+: 
+COM31
+COM32 
+: 
+COM63 
+COMS 
+128×224 pixels
+♣   ♦   ♥   ♠   ®
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 62 Oct.2007 
+IST3020 ITO connection example 
+ 
+ 

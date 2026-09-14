@@ -1,0 +1,10 @@
+[package]
+name = "d991-engine"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+
+[lib]
+name = "d991_engine"
+crate-type = ["rlib"]

@@ -1,0 +1,24 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 50 Oct.2007 
+SPECIFICATIONS 
+ABSOLUTE MAXIMUM RATINGS 
+Table 16. Absolute Maximum Ratings 
+Parameter Symbol Rating Unit 
+Supply voltage range 
+VDD1 
+VDD2 - 0.3 to +7.0 V 
+VLCD -0.3 to +17.0 V 
+Input voltage range VIN -0.3 to VDD + 0.3 V 
+Operating temperature range T OPR -40 to +85 ℃ 
+Storage temperature range T STR -55 to +125 ℃ 
+NOTES: 
+ 
+1. VDD and VLCD are based on VSS = 0V 
+2. Voltages V0 ≥ V1 ≥ V2 ≥ V3 ≥ V4 ≥ VSS must always be satisfied. (VLCD = V0 – VSS) 
+3. If supply voltage exceeds its absolute maximum range, this LSI may be damaged permanently. 
+It is desirable to use this LSI under electrical characteristic conditions during general operation. 
+Otherwise, this LSI may malfunction or reduced LSI reliability may result. 
+ 
+ 

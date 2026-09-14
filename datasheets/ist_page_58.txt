@@ -1,0 +1,89 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 55 Oct.2007 
+Read / Write Characteristics (6800-series Microprocessor) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 27. Read / Write Characteristics (6800-series Microprocessor) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+(V
+DD = 2.4 to 3.6V, Ta = -40 to +85℃) 
+Item Signal Symbol Min. Typ. Max. Unit Remark 
+Address setup time 
+Address hold time A0 tAS68 
+tAH68 
+0 
+0 - - ns  
+System cycle time A0 t CY68 300 - - ns  
+Data setup time 
+Data hold time DB7 
+to 
+DB0 
+tDS68 
+tDH68 
+40 
+15 - - ns  
+Access time 
+Output disable time 
+tACC86
+tOD68 
+- 
+10 - 140 
+100 ns C L = 100pF
+Enable pulse 
+width 
+Read 
+Write RDB tPW68(R)
+tPW68(W) 60 - - -  
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+tAS68 t AH68
+tCY68
+tPW68(R) tPW68(W)
+tDH68tDS68
+tACC86 tOD68
+0.1VDD 0.9VDD
+A0 
+CS1B 
+(CS2=1) 
+DB0 to DB7
+(Write) 
+REB 
+DB0 to DB7
+(Read) 

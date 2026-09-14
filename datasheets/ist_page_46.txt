@@ -1,0 +1,49 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 43 Oct.2007 
+External Capacitor discharge 
+This command turn on/off the discharge function for ex ternal capacitor (V0 ~ V5) of power follower, the 
+function can prevent the residual display line after power off or sleep/stand-by mode. (The procedure for 
+discharge function, please refer Figure 23 on page 47) 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 1 0 0 DISC 
+      DISC = 000 : discharge function enable 
+      DISC = 111 : discharge function disable 
+ 
+NOP 
+Non Operation Instruction 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 0 0 0 1 1 
+ 
+Test Instruction  
+These are the instruction for IC chip testing. Please do not use it. If the Test Instruction is used by accident, 
+it can be cleared by applying “0” signal to the RESB input pin or the reset instruction. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 1 1 × × × × 
+ 
+One Time Programming (OTP) control 
+The IST3020 provides OTP functions for contrast (3 times) offset adjustment. When these OTP bits have  
+been programmed after the next reset, the previous programmed values will be restored. The 
+programmed values will be kept at the embedded NV M (Non-Volatile Memory) and the values will be 
+restored even the power be turned off. 
+The OTP program mode setting is consists of 2-bytes instruction, the 1 st instruction enter  OTP program  
+mode, the 2nd one set the contents of OTP control register.  When OTPADJ is set to “0” (default = “1”), the 
+contrast offset adjustment function will be disable and only the original command (Set reference  voltage 
+instruction, page 39) setting will be effected. Before OTP program beginning, OTPPON must  set to “1” 
+(default = “0”), then program section start, after program has been finished, and set OTPON =”0”. 
+The 1st instruction : Set OTP Program Mode 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 0 0 1 0 0 0 0 
+ 
+The 2nd instruction : Set OTP Program Mode Register 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 OTPADJ OTPPON x x x x x x 
+OTPADJ = 0 : Contrast offset value is invalid 
+OTPADJ = 1 : Contrast offset value is valid 
+OTPPON = 0 : OTP programming disable 
+OTPPON = 1 : OTP programming enable 
+ 
+The contrast offset setting is consists of 2-bytes instruction, the 1st instruction sets contrast offset mode, 
+the 2nd one updates the contents of contrast  offset register. When OTPADJ set to “1”, the final contrast 
+adjustment is calculation by this equation “Contrast = SV + CTA + CTB + CTC”, before OTP programming, 

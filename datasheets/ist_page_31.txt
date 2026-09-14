@@ -1,0 +1,16 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 28 Oct.2007 
+Voltage Follower Circuits 
+ 
+VLCD voltage (V0) is resistively divided into four  voltage levels (V1, V2, V3 and V4) and those output 
+impedance are converted by the Voltage Follower for increasing are capability. The following table shows the 
+relationship between V1 to V4 level and each duty ratio. 
+ 
+Table 14. The Relationship between V1 to V4 Level and Duty Ratio 
+LCD bias V1 V2 V3 V4 
+1/7 (6/7) x V0 (5/7) x V0 (2/7) x V0 (1/7) x V0 
+1/9 (8/9) x V0 (7/9) x V0 (2/9) x V0 (1/9) x V0 
+ 
+ 

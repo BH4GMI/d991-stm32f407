@@ -1,0 +1,78 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 11 Oct.2007 
+MICROPROCESSOR INTERFACE 
+Table 4. Microprocessor Interface Pins Description 
+Name I/O Description 
+RESB I Reset input pin 
+When RESB is “L”, initialization is executed. 
+PS I 
+Parallel / serial data input select input 
+PS Interface 
+mode 
+Chip 
+select 
+Data / 
+instruction Data Read / Write Serial clock
+H Parallel CS1B, 
+CS2 A0 DB0 to DB7 RDB 
+WRB - 
+L Serial CS1B, 
+CS2 A0 SID (DB7) Write only SCLK (DB6)
+*NOTE : In serial mode, it is impossible to read data from the on-chip RAM. And DB0 to 
+DB5, RDB and WRB must be fixed to either “H” or “L”. 
+C86 I 
+Microprocessor Interface Select input pin in parallel mode 
+- C86 = “H” : 6800-series MPU interface 
+- C86 = “L” : 8080-series MPU interface 
+CS1B 
+CS2 I 
+Chip select input pins 
+Data / instruction I/O is enabled only when CS1B is “L” and CS2 is “H”. when chip  
+select is non-active, DB0 to DB7 may be high impedance. 
+A0 I 
+Register select input pin 
+- A0 = “H” : DB0 to DB7 are display data 
+- A0 = “L” : DB0 to DB7 are control data 
+WRB 
+(RW) I 
+Read / Write execution control pin 
+C86 MPU Type RW_WRB Description 
+H 6800-series RW 
+Read / Write control input pin  
+- RW = “H” : read 
+- RW = “L” : write 
+L 8080-series WRB 
+Write enable clock input pin 
+The data on DB0 to DB7 are latched at the rising 
+edge of the WRB signal. 
+ 
+RDB 
+(E) I 
+Read / Write execution control pin 
+C86 MPU Type E_RDB Description 
+H 6800-series E 
+Read / Write control input pin  
+- RW = “H” : When E is “H”, DB0 to DB7 are in an
+                      output status. 
+- RW = “L” : The data on DB0 to DB7 are latched  
+                      at the falling edge the E signal. 
+L 8080-series RDB 
+Read enable clock input pin 
+When / RDB is “L”, DB0 to DB7 are in an output 
+status. 
+ 
+DB0 
+to 
+DB7 
+I/O 
+8-bit bi-directional data bus that is connected to the standard 8-bit microprocessor data 
+bus. When the serial interface selected (PS = “L”); 
+- DB0 to DB5 : Keep V
+DD or  VSS 
+- DB6 : serial input clock (SCLK) 
+- DB7 : serial input data (SID) 
+When chip select is not active, DB0 to DB7 may be high impedance. 
+TEST1 I/O These are pins for IC chip testing. 
+They are set to Open. 

@@ -1,0 +1,47 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 39 Oct.2007 
+SHL Select (Common Output Mode Select) 
+COM output scanning direction is selected by this in struction which determines the LCD driver output 
+status. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 1 1 0 0 SHL × × × 
+× : Don’t care 
+SHL = 0 : normal direction  (COM0 to COM63) 
+SHL = 1 : reverse direction  (COM63 to COM0) 
+ 
+Power Control 
+Selects on of eight power circuit functions by using 3-bit register. An external power supply and part of 
+internal power supply functions can be used simultaneously. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 1 0 1 VC VR VF 
+ 
+VC VR VF Status of internal power supply circuits 
+0 
+1   Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+ 0 
+1  Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+  0 
+1 
+Internal voltage converter circuit is OFF 
+Internal voltage converter circuit is ON 
+ 
+ 
+Regulator Resistor Select 
+Selects resistance ratio of the internal resistor used in the internal voltage regulator. See voltage regulator 
+section in power supply circuit. Refer to the table 12. 
+A0 RW DB7 DB6 DB5 DB4 DB3 DB2 DB1 DB0 
+0 0 0 0 1 0 0 R2 R1 R0 
+ 
+R2 R1 R0 (1 + Rb / Ra) ratio 
+0 0 0              4.5 (default) 
+0 0 1 5.0 
+0 1 0 5.5 
+0 1 1 6.0 
+1 0 0 6.5 
+1 0 1                                                        7.0 
+1 1 0 7.5 
+1 1 1 8.0 

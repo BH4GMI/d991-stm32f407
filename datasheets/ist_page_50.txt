@@ -1,0 +1,81 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 47 Oct.2007 
+Referential Instruction Setup Flow (2) 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Figure 23. Initializing with the Built-in Power Supply Circuits (Power save mode) 
+ 
+ 
+ 
+User System Setup by External Pins 
+Power ON (VDD – GND ) Keeping the RESETB Pin = “L” 
+Waiting for Stabilizing the Power 
+RESETB Pin = “H”
+Start of Initialization 
+User Application Setup by Internal Instructions 
+[ADC Select] 
+[SHL Select] 
+[LCD Bias Select] 
+User LCD Power Setup by Internal Instructions 
+[Regulator Resistor Select] 
+[Reference Voltage Register Set] 
+End of Initialization
+Waiting for Stabilizing the LCD Power Levels
+Set Sleep Mode
+Release Sleep Mode
+Disable discharge function 
+Enable discharge function 
+Waiting for ≥ 100ms 
+Waiting for ≥ 100ms 
+Re-write display ram data 

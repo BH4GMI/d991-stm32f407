@@ -1,0 +1,27 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 26 Oct.2007 
+In Case of Using Internal Resistors, Ra and Rb. (IRS = “H”) 
+ 
+When IRS pin is “H”, resistor Ra is connected internally between VR pin and V SS, and Rb is connected 
+between V0 and VR. We determine V0 by two instructions , “Regulator Resistor Select” and “Set Reference 
+Voltage”. 
+ 
+Table 12. Internal Rb / Ra Ratio depending on 3-bit Data (R2 R1 R0) 
+ 
+3-bit data settings (R2 R1 R0) 
+0 0 0 0 0 1 0 1 0 0 1 1 1 0 0 1 0 1 1 1 0 1 1 1 
+1+(Rb / Ra) 4.5 5 5.5 6 6.5 7 7.5 8 
+ 
+ 
+The following figure shows V0 voltage measured by adjusting internal regulator resistor ratio (Rb / Ra) and 
+6-bit electronic volume registers for each temperature coefficient at Ta = 25℃. 
+ 
+ 
+ 
+Figure 14. Electronic Volume Level 
+ 
+ 
+ 
+ 

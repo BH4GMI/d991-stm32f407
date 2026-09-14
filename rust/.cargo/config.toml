@@ -1,0 +1,4 @@
+# 固件静态库按 cortex-m4 代码生成,与 C 构建的
+# -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard 对齐。
+[target.thumbv7em-none-eabihf]
+rustflags = ["-C", "target-cpu=cortex-m4"]

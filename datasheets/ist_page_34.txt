@@ -1,0 +1,52 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 31 Oct.2007 
+RESET CIRCUIT 
+Setting RESETB to “L” or Reset instruction can initialize internal function. 
+When RESETB becomes “L”, following procedure is occurred. 
+ 
+Display ON / OFF : OFF 
+Entire display ON / OFF : OFF (normal) 
+ADC select : OFF (normal) 
+Reverse display ON / OFF : OFF (normal) 
+Power control register (VC, VR, VF) = (0, 0, 0) 
+Serial interface internal register data clear 
+On-chip oscillator OFF 
+Power save release 
+Read-modify-write : OFF 
+SHL select : OFF (normal) 
+Static indicator mode : OFF 
+Static indicator register : (S1, S0) = (0, 0) 
+Display start line : 0 (first) 
+Column address : 0 
+Page address : 0 
+Regulator resistor select register : (R2, R1, R0) = (0, 0, 0) 
+LCD power supply bias ratio : 1/9 bias 
+Reference voltage control register : (SV5, SV4, SV3, SV2, SV1, SV0) = (1, 0, 0, 0, 0, 0) 
+Test mode release 
+n-Line alternating current reversal drive reset 
+n-Line alternating current reversal register : (NL3, NL2, NL1, NL0) = (0, 0 ,0, 0) 
+OTP program control : (OTPADJ,OTPPON) = (1, 0) 
+External capacitor discharge function enable 
+ 
+When RESET instruction is issued, following procedure is occurred. 
+ 
+Read-modify-write : OFF 
+Static indicator mode : OFF 
+Static indicator register : (S1, S0) = (0, 0) 
+SHL select : OFF (normal) 
+Display start line : 0 (first) 
+Column address : 0 
+Rage address : 0 
+Regulator resistor select register : (R2, R1, R0) = (0, 0, 0) 
+Reference voltage control register : (SV5, SV4, SV3, SV2, SV1, SV0) = (1, 0, 0, 0, 0, 0) 
+Test mode release 
+ 
+ 
+While RESETB is “L” or Reset instruction is executed, no instruction except read status could be accepted. 
+Reset status appears at DB4 becomes “L”, any instruction can be accepted. RESETB must  be connected to 
+the reset pin of the MPU, and initialize the MPU and this LSI at the same time. The initialization by RESETB is 
+essential before used. 
+ 
+ 

@@ -1,0 +1,108 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 45 Oct.2007 
+OTP Programming Flow 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+ 
+Close OTP Programming Section 
+ Write Command (90H) : Set OTPPON=0 
+Chip reset 
+  After chip reset, the previous programmed
+       OTP data will be restored 
+Enter OTP Programming Section 
+ Write Command (90H) : Set OTPPON=1 
+Wait > 1 ms 
+OTP Power Input  
+ Input VPP = 6.5V 
+Wait  > 1 ms 
+Normal Operation 
+ Keep VPP floating 
+Write OTP Command 
+ Write Command (91H ~ 93H) 
+ Set Contrast Offset (CTA,CTB or CTC) 
+NOTICE 
+ The 1
+st
+ CT adjustment MUST program 91h, the 2
+nd
+ CT adjustment MUST program 92h, and the 3
+rd
+ CT adjustment MUST 
+program 93h. 
+ If the 1
+st
+ time CT adjustment is not satisfied, user can try the 2
+nd
+ or 3
+rd
+ time CT adjustment by programming 92h/93h, and 
+then the CT offset value will be accumulated automatically. 
+ The  2
+nd
+ or 3
+rd
+ time CT adjustment MUST after 1
+st
+ time CT adjustment, otherwise the 2
+nd
+ or 3
+rd
+ time CT adjustment will be 
+        ignore. 
+OTP Power Release  
+ Input VPP back to floating state 
+Wait > 1 ms 
+Wait > 1 ms 

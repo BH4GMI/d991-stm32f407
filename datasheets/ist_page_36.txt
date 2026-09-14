@@ -1,0 +1,32 @@
+CONFIDENTIAL
+ Integrated Solutions Technology    IST3020 
+Document No.:IST-RD-0049 Version: 007 
+ 33 Oct.2007 
+n-Line reversal drive reset 0 0 1 1 1 0 0 1 0 0 Reset the line reversal drive 
+Built-in oscillator ON 0 0 1 0 1 0 1 0 1 1 Start the built-in oscillator circuit
+External capacitor 
+discharge 0 0 0 1 1 1 0 DISC DISC = 000 (enable) 
+DISC = 111 (disable) 
+NOP 0 0 1 1 1 0 0 0 1 1 Non-Operation command 
+Test 0 0 1 1 1 1 × × × × Don’t use this instruction 
+Set OTP program 0 0 1 0 0 1 0 0 0 0 Set OTP program mode 
+OTP program control 0 0 OTPA
+DJ 
+OTPP
+ON x x x x x x 
+OTP control option 
+OTPADJ = 1:OTP use 
+OTPADJ = 0:OTP ignore 
+OTPPON =1:OTP program 
+enable 
+OTPPON = 0:OTP program 
+disable  
+Set contrast offset mode (1) 0 0 1 0 0 1 0 0 0 1 Set contrast offset mode (1) 
+Set contrast offset (1) 0 0 ×  × CTA5 CTA4 CTA3 CTA2 CTA1 CTA0 Set contrast offset register (1) 
+Set contrast offset mode (2) 0 0 1 0 0 1 0 0 1 0 Set contrast offset mode (2) 
+Set contrast offset (2) 0 0 ×  × × CTB4 CTB3 CTB2 CTB1 CTB0 Set contrast offset register (2) 
+Set contrast offset mode (3) 0 0 1 0 0 1 0 0 1 1 Set contrast offset mode (3) 
+Set contrast offset (3) 0 0 ×  × × CTC4 CTC3 CTC2 CTC1 CTC0 Set contrast offset register (3) 
+ 
+ 
+ 

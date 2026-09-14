@@ -1,0 +1,45 @@
+name: host-tests
+
+# Builds and tests the host regression suite only. It never publishes a release
+# and never attaches firmware binaries: releases are cut by hand, on purpose.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CMake and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build build-essential
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Configure
+        run: cmake -S driver/tests -B driver/tests/build_ci -G Ninja
+
+      - name: Build
+        run: cmake --build driver/tests/build_ci --parallel
+
+      - name: Test
+        run: ctest --test-dir driver/tests/build_ci --output-on-failure
+
+      - name: Upload test binaries
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: host-test-binaries
+          path: driver/tests/build_ci/*_tests
+          if-no-files-found: ignore
+          retention-days: 7
