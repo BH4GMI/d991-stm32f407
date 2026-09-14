@@ -93,9 +93,7 @@ The D991 firmware itself is MIT-licensed; see [`../LICENSE`](../LICENSE).
 ## doom-nano
 
 - Source: https://github.com/daveruiz/doom-nano
-- License: the port sources record an MIT-style attribution to the upstream
-  project; no upstream license text is bundled in this repository. Confirm the
-  upstream terms before redistribution.
+- License: MIT
 - Location: `driver/doom_nano` (game logic and data assets), built into the firmware
   as the `DOOM` menu entry
 

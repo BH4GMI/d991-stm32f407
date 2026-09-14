@@ -1,6 +1,6 @@
 /* doom-nano raycaster ported to the D991 192x64 1bpp LCD.
  * Game logic ported from https://github.com/daveruiz/doom-nano
- * (Arduino ATmega328P, MIT-style attribution in DOOM_NANO.md).
+ * (Arduino ATmega328P, MIT).
  *
  * Porting notes vs upstream:
  *  - double -> float (Cortex-M4F has single-precision FPU only).

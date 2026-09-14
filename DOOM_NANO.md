@@ -1,7 +1,7 @@
 # DOOM 内置扩展(doom-nano 移植)
 
 固件内置的 ROM 常驻原生游戏,移植自 [daveruiz/doom-nano](https://github.com/daveruiz/doom-nano)
-(Arduino ATmega328P 上的 Wolfenstein 式 raycast 引擎)。源码在 `driver/doom_nano/`,
+(Arduino ATmega328P 上的 Wolfenstein 式 raycast 引擎,MIT)。源码在 `driver/doom_nano/`,
 数据资产(地图/精灵/字体/抖动表)经 `PROGMEM` 剥离后逐字节保留在 `doom_nano_data.c`。
 
 ## 入口与可见性

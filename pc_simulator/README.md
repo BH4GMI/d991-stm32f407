@@ -9,11 +9,11 @@
 本目录仍可用于隔离的 ARM ABI、VM 内存池、FreeRTOS 调度和协议回放实验。所有 QEMU 场景结果
 都必须标注为 **legacy QEMU-only**，不能直接外推到 F407 板端。
 
-## 当前 LCD 布局验证
+## LCD 布局预览
 
-为了验证正式 F407 使用的文本布局，不再依赖本目录的旧 QEMU 固件。工作区提供一个纯 PC
-帧缓冲模拟屏，直接编译当前 `driver` 文本引擎，生成 192x64 放大 BMP，覆盖纯 ASCII、中文
-混排、数字 `5/3/8`、中文标点、`-9` 和乘号：
+正式 F407 的文本布局用纯 PC 帧缓冲预览检查，不连接调试器。该命令直接编译当前 `driver`
+文本引擎，生成 192x64 放大 BMP，覆盖纯 ASCII、中文混排、数字 `5/3/8`、中文标点、`-9`
+和乘号：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/d991.ps1 layout-preview -Open

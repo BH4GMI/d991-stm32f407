@@ -141,7 +141,7 @@ the built-in menu.
   firmware. It is not a validation target and does not prove on-device behavior.
 - The STM32CubeF4 sources are split between `keil_project/Drivers` (CMSIS headers,
   startup files and HAL headers) and `keil_project/_cube_f4` (the compiled HAL driver
-  sources), with FatFs under `third_party/stm32cube_f4`. This layout is historical.
+  sources), with FatFs under `third_party/stm32cube_f4`.
 - CCM and main SRAM are nearly full. Growing a task stack requires shrinking another
   one by the same amount.
 
@@ -152,7 +152,7 @@ the built-in menu.
 | FreeRTOS-Kernel | MIT | `third_party/FreeRTOS-Kernel` |
 | STM32CubeF4 (CMSIS, HAL) | BSD-3-Clause | `keil_project/Drivers`, `keil_project/_cube_f4` |
 | FatFs | BSD-style (ChaN) | `third_party/stm32cube_f4` |
-| doom-nano | MIT-style | `driver/doom_nano` |
+| doom-nano | MIT | `driver/doom_nano` |
 | Fonts (Zpix, Fusion Pixel 12px, VonwaonBitmap-12px, Cubic 11) | OFL / MIT | `third_party/fonts` |
 | GT21L16S2W vendor library | see the component README | `third_party/genitop` |
 

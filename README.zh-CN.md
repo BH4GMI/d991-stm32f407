@@ -127,7 +127,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/d991.ps1 reset
   目标，也不能证明实机行为。
 - STM32CubeF4 的源码分散在 `keil_project/Drivers`（CMSIS 头、启动文件与 HAL 头）与
   `keil_project/_cube_f4`（实际参与编译的 HAL 驱动源），FatFs 位于
-  `third_party/stm32cube_f4`。该布局是历史遗留。
+  `third_party/stm32cube_f4`。
 - CCM 与主 SRAM 已接近占满。增大某个任务的栈必须等量缩减其他栈。
 
 ## 第三方组件
@@ -137,7 +137,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/d991.ps1 reset
 | FreeRTOS-Kernel | MIT | `third_party/FreeRTOS-Kernel` |
 | STM32CubeF4（CMSIS、HAL） | BSD-3-Clause | `keil_project/Drivers`、`keil_project/_cube_f4` |
 | FatFs | BSD 风格（ChaN） | `third_party/stm32cube_f4` |
-| doom-nano | MIT 风格 | `driver/doom_nano` |
+| doom-nano | MIT | `driver/doom_nano` |
 | 字体（Zpix、Fusion Pixel 12px、VonwaonBitmap-12px、Cubic 11） | OFL / MIT | `third_party/fonts` |
 | GT21L16S2W 供应商库 | 见该组件 README | `third_party/genitop` |
 
