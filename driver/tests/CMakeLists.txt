@@ -48,7 +48,13 @@ add_custom_target(d991_rust_ffi_host DEPENDS "${D991_RUST_HOST_LIB}")
 function(d991_link_rust target)
     add_dependencies(${target} d991_rust_ffi_host)
     target_sources(${target} PRIVATE ../d991_psram.c)
-    target_link_libraries(${target} PRIVATE "${D991_RUST_HOST_LIB}")
+    # Link libm after the static archive: GNU ld resolves left to right, so
+    # symbols the Rust core needs (sin/cos/pow/...) must be offered after it.
+    if(NOT MSVC)
+        target_link_libraries(${target} PRIVATE "${D991_RUST_HOST_LIB}" m)
+    else()
+        target_link_libraries(${target} PRIVATE "${D991_RUST_HOST_LIB}")
+    endif()
 endfunction()
 
 add_executable(d991_lcd_tests
