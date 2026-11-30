@@ -224,7 +224,7 @@ static bool connect_serial(uint16_t port)
     return false;
 }
 
-static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
+static bool start_qemu(uint16_t serial_port, uint16_t qmp_port, const char *firmware_path)
 {
     STARTUPINFOA startup;
     PROCESS_INFORMATION process;
@@ -233,6 +233,8 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
     HANDLE output;
     char logs[MAX_PATH], process_log[MAX_PATH], guest_log[MAX_PATH];
     char command[4096];
+    char qemu_path[MAX_PATH];
+    const char *qemu_exe = D991_QEMU_EXE_PATH;
     char extra[MAX_PATH + 160] = "";
     char environment[32];
     const char *trace = "guest_errors";
@@ -280,13 +282,21 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
             strcat(extra, gdb);
         }
     }
+    if (GetFileAttributesA(qemu_exe) == INVALID_FILE_ATTRIBUTES) {
+        DWORD found = SearchPathA(NULL, "qemu-system-arm.exe", NULL, sizeof(qemu_path), qemu_path, NULL);
+        if (found == 0u || found >= sizeof(qemu_path)) {
+            fputs("Install Windows QEMU and add qemu-system-arm.exe to PATH.\n", stderr);
+            return false;
+        }
+        qemu_exe = qemu_path;
+    }
     length = snprintf(command, sizeof(command),
         "\"%s\" -M " D991_QEMU_MACHINE " -kernel \"%s\" -display none "
         "-serial tcp:127.0.0.1:%u,server=on,wait=on,nodelay=on "
         "-qmp tcp:127.0.0.1:%u,server=on,wait=off -monitor none "
         "-semihosting-config enable=on,target=native "
         "-d %s -D \"%s\"%s",
-        D991_QEMU_EXE_PATH, D991_QEMU_ELF_PATH, serial_port, qmp_port,
+        qemu_exe, firmware_path, serial_port, qmp_port,
         trace, guest_log, extra);
     if (length < 0 || (size_t)length >= sizeof(command) ||
         !CreateProcessA(NULL, command, NULL, NULL, TRUE, CREATE_NO_WINDOW, NULL,
@@ -689,10 +699,16 @@ bool d991_sim_init_in_directory(const char *directory)
     }
     if (!prepare_flash_image() ||
         WSAStartup(MAKEWORD(2, 2), &winsock) != 0) return false;
+    char packaged_firmware[MAX_PATH];
+    const char *firmware_path = D991_QEMU_ELF_PATH;
+    if (join_path(packaged_firmware, sizeof(packaged_firmware), base_directory, "firmware\\D991_F407_QEMU.elf") &&
+        GetFileAttributesA(packaged_firmware) != INVALID_FILE_ATTRIBUTES) {
+        firmware_path = packaged_firmware;
+    }
     serial_port = reserve_tcp_port();
     do { qmp_port = reserve_tcp_port(); } while (qmp_port == serial_port && qmp_port != 0u);
     qmp_port_value = qmp_port;
-    if (serial_port == 0u || qmp_port == 0u || !start_qemu(serial_port, qmp_port) ||
+    if (serial_port == 0u || qmp_port == 0u || !start_qemu(serial_port, qmp_port, firmware_path) ||
         !connect_serial(serial_port)) {
         d991_sim_shutdown();
         return false;
@@ -708,7 +724,7 @@ bool d991_sim_init_in_directory(const char *directory)
         (void)fprintf(protocol_log,
             "%llu HOST pid=%lu serial=127.0.0.1:%u qmp=127.0.0.1:%u elf=%s\n",
             (unsigned long long)GetTickCount64(), (unsigned long)GetProcessId(qemu_process),
-            serial_port, qmp_port, D991_QEMU_ELF_PATH);
+            serial_port, qmp_port, firmware_path);
         (void)fflush(protocol_log);
     }
     initialized = true;

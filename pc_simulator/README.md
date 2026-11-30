@@ -7,6 +7,10 @@
 - `build_current/` 保存本机构建产物、运行日志和 `calculator-flash.bin`。这个 BIN 是桌面模拟器的计算状态文件。
 - `external/`、`qemu/tools/` 是本机依赖目录。`build/`、`build_cli_verify/`、`build_inspector/` 是旧构建缓存。以上本机目录均由 Git 忽略。
 
+## Release 压缩包
+
+Windows x64 用户可从 [Release](https://github.com/BH4GMI/d991-stm32f407/releases/latest) 下载模拟器 ZIP。先安装 Windows QEMU，并确认命令行可以执行 `qemu-system-arm --version`。解压到可写目录，再双击 `d991_pc_simulator.exe`。同包的 `d991_sim_cli.exe` 可用于批量按键。无需从源码编译模拟器。实时计时插件按下方源码构建流程安装。
+
 ## 构建与启动
 
 使用 [项目首页](../README.md) 的 Windows 工具链，并将 [供应商记录](../docs/VENDOR_SOURCES.md)
