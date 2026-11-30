@@ -147,6 +147,4 @@ LCD 低压域（首次验证 1.5 V，可调）
 ## 与当前 F407 工程的关系
 
 软件采用 `d991_lcd` 的完整帧缓冲和保守的兼容刷新方式，F407 GPIO 映射为 `PD0-PD7` 数据、
-`PE0-PE4` 控制，详见 [`keil_project/README.md`](../../keil_project/README.md)。FreeRTOS 不改变 LCD 电气
-边界：只有 `UiTask` 可以刷新屏幕，其他任务通过消息提交 UI 状态。首次上电仍必须按本文件的限流、
-1.5 V 起步和波形确认流程执行，不能把已通过的 GNU 编译或 PC 模拟器运行视为 LCD 实物验证。
+`PE0-PE4` 控制，详见 [`keil_project/README.md`](../../keil_project/README.md)。现行固件由 Rust 主循环调度 C 显示步骤。首次上电仍按限流、1.5 V 起步和波形确认流程执行，不能把已通过的 GNU 编译或 PC 模拟器运行视为 LCD 实物验证。

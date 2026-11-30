@@ -325,21 +325,6 @@ void stm32_board_keypad_bus(d991_keypad_bus_t *bus)
     d991_keypad_stm32f407_make_bus(bus, &keypad_hardware);
 }
 
-/* ---- PSRAM (not fitted on this board) ---- */
-
-void stm32_board_psram_bus(d991_psram_bus_t *bus)
-{
-    if (bus == NULL) return;
-    bus->context = NULL;
-    bus->transfer = NULL;
-    bus->select = NULL;
-    bus->delay_us = NULL;
-}
-
-void stm32_board_psram_release(void)
-{
-}
-
 /* ------------------------------------------------------------------ */
 /* Reset / standby                                                     */
 /* ------------------------------------------------------------------ */

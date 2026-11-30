@@ -13,7 +13,6 @@
 #include "d991_keypad.h"
 #include "d991_flash_storage.h"
 #include "d991_memory_pool.h"
-#include "d991_native_package.h"
 #include "d991_native_runtime.h"
 #include "d991_system_keys.h"
 #include "d991_ui_cell.h"
@@ -96,7 +95,6 @@ typedef struct {
     uint32_t off_input_queue_dropped;
     uint32_t enum_status_memory;
     uint32_t size_memory_pool;
-    uint32_t off_memory_pool_psram;
     uint32_t off_memory_pool_lock_enter;
     uint32_t off_memory_pool_objects;
     uint32_t size_memory_object;
@@ -105,13 +103,6 @@ typedef struct {
     uint32_t off_memory_object_owner;
     uint32_t size_memory_stats;
     uint32_t size_memory_owner_stats;
-    uint32_t enum_native_reloc_type;
-    uint32_t enum_native_package_status;
-    uint32_t size_native_package_reader;
-    uint32_t size_native_package;
-    uint32_t off_native_package_display_name;
-    uint32_t off_native_package_source_path;
-    uint32_t size_native_image;
     uint32_t size_native_input_event;
     uint32_t size_native_canvas;
     uint32_t size_native_api;
@@ -119,7 +110,7 @@ typedef struct {
     uint32_t off_native_descriptor_init;
     uint32_t size_native_runtime_config;
     uint32_t size_native_runtime;
-    uint32_t off_native_runtime_descriptor_storage;
+    uint32_t off_native_runtime_descriptor;
     uint32_t size_clib_routh;
     uint32_t size_clib_mason_result;
     uint32_t size_clib_mason_path;
@@ -265,7 +256,6 @@ int main(void)
     /* 内存池域(d991_vm::memory_pool,含指针/函数指针字段与状态枚举)。 */
     CHECK(enum_status_memory, sizeof(d991_memory_status_t));
     CHECK(size_memory_pool, sizeof(d991_memory_pool_t));
-    CHECK(off_memory_pool_psram, offsetof(d991_memory_pool_t, psram));
     CHECK(off_memory_pool_lock_enter, offsetof(d991_memory_pool_t, lock_enter));
     CHECK(off_memory_pool_objects, offsetof(d991_memory_pool_t, objects));
     CHECK(size_memory_object, sizeof(d991_memory_object_t));
@@ -275,17 +265,6 @@ int main(void)
     CHECK(size_memory_stats, sizeof(d991_memory_stats_t));
     CHECK(size_memory_owner_stats, sizeof(d991_memory_owner_stats_t));
 
-    /* native 扩展域(d991_vm::native_package / native_runtime,含枚举、
-     * 函数指针与嵌套 config 的结构)。 */
-    CHECK(enum_native_reloc_type, sizeof(d991_native_relocation_type_t));
-    CHECK(enum_native_package_status, sizeof(d991_native_package_status_t));
-    CHECK(size_native_package_reader, sizeof(d991_native_package_reader_t));
-    CHECK(size_native_package, sizeof(d991_native_package_t));
-    CHECK(off_native_package_display_name,
-          offsetof(d991_native_package_t, display_name));
-    CHECK(off_native_package_source_path,
-          offsetof(d991_native_package_t, source_path));
-    CHECK(size_native_image, sizeof(d991_native_image_t));
     CHECK(size_native_input_event, sizeof(d991_native_input_event_t));
     CHECK(size_native_canvas, sizeof(d991_native_canvas_t));
     CHECK(size_native_api, sizeof(d991_native_api_t));
@@ -293,8 +272,8 @@ int main(void)
     CHECK(off_native_descriptor_init, offsetof(d991_native_descriptor_t, init));
     CHECK(size_native_runtime_config, sizeof(d991_native_runtime_config_t));
     CHECK(size_native_runtime, sizeof(d991_native_runtime_t));
-    CHECK(off_native_runtime_descriptor_storage,
-          offsetof(d991_native_runtime_t, descriptor_storage));
+    CHECK(off_native_runtime_descriptor,
+          offsetof(d991_native_runtime_t, descriptor));
     /* control_lib:布局尺寸 + 五个 Mason 容量宏(主机测试用默认容量;
      * 固件构建的裁剪容量由 cargo feature control-trim 同步)。 */
     CHECK(size_clib_routh, sizeof(clib_routh_result_t));

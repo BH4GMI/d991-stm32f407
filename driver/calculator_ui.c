@@ -6438,16 +6438,6 @@ bool calculator_ui_set_extension_provider(
     return true;
 }
 
-bool calculator_ui_set_extension_icon_provider(
-    calculator_ui_t *ui, calculator_ui_extension_icon_fn icon_provider,
-    void *context)
-{
-    if (ui == NULL) return false;
-    ui->extension_icon = icon_provider;
-    ui->extension_icon_context = context;
-    return true;
-}
-
 const char *calculator_ui_app_name(calculator_ui_t *ui, uint32_t app)
 {
     if (app < CALCULATOR_UI_BUILTIN_APP_COUNT) return app_names[app];

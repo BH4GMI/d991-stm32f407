@@ -17,7 +17,7 @@ int main(void)
 
     memset(input, 0x5au, sizeof(input));
     memset(output, 0, sizeof(output));
-    assert(d991_memory_pool_init(&pool, memory, sizeof(memory), NULL));
+    assert(d991_memory_pool_init(&pool, memory, sizeof(memory)));
     assert(d991_memory_alloc_owned(&pool, sizeof(input), D991_MEMORY_ZERO,
         D991_MEMORY_OWNER_NUMERIC_JOB, &handle) == D991_MEMORY_OK);
     assert(pool.objects[(handle & 0xffu) - 1u].owner ==
@@ -42,7 +42,6 @@ int main(void)
         &owner_stats));
     assert(owner_stats.owner == D991_MEMORY_OWNER_NUMERIC_JOB &&
            owner_stats.internal_bytes_used == D991_MEMORY_INTERNAL_PAGE_SIZE &&
-           owner_stats.external_bytes_used == 0u &&
            owner_stats.allocation_count == 1u);
     assert(d991_memory_pool_owner_stats(&pool, D991_MEMORY_OWNER_STORAGE,
         &owner_stats));

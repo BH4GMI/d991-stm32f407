@@ -8,14 +8,14 @@ Source: `keil_project/gcc_ninja_windows/D991_F407.map` after `tools/d991.ps1 pre
 |---|---:|---:|
 | Main SRAM | `.data`, main `.bss`, and startup stack | 128 KiB total |
 | Reserved startup stack | 16,096 B (`_Min_Stack_Size = 0x3ee0`) | unchanged |
-| Main SRAM after `.data`, `.bss`, and reserved stack | 44,872 B free | 8 KiB minimum |
+| Main SRAM after `.data`, `.bss`, and reserved stack | 47,488 B free | 8 KiB minimum |
 | CCM | 40,960 B used | 24,576 B free of 64 KiB |
 | Extension arena | 40 KiB | native code shares the single startup stack |
-| Internal memory pool | 32 KiB | shared by VM allocations, runtime contexts and extension LaTeX |
+| Internal memory pool | 32 KiB | internal SRAM allocator for numeric jobs, storage scratch and runtime fallback |
 
 ## Allocation owners
 
-The sections below retain allocation and VM history. The 2026-11-19 release status is recorded in [D991_HANDOVER.md](../DOCUMENTATION.md#验证与实机记录).
+The current allocator uses internal SRAM. The sections below retain allocation and VM history. Build and hardware validation are recorded in [validation records](../DOCUMENTATION.md#验证与实机记录).
 
 Rust `d991-vm::memory_pool` now exposes additive `d991_memory_alloc_owned()` and
 `d991_memory_pool_owner_stats()` APIs. Existing `d991_memory_alloc()` remains ABI

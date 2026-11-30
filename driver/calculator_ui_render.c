@@ -3276,32 +3276,6 @@ static void draw_app_icon(d991_lcd_t *lcd, uint32_t app, int16_t x, int16_t y,
     draw_icon_bitmap(lcd, x, y, bitmap, 17u, black);
 }
 
-static void draw_extension_app_icon(d991_lcd_t *lcd,
-                                    const calculator_ui_t *ui,
-                                    uint32_t extension_index,
-                                    int16_t x, int16_t y,
-                                    const calculator_ui_font_provider_t *font,
-                                    bool black)
-{
-    uint8_t pixels[192u];
-    uint8_t width = 0u;
-    uint8_t height = 0u;
-    uint8_t stride = 0u;
-    (void)font;
-    if (ui != NULL && ui->extension_icon != NULL &&
-        ui->extension_icon(ui->extension_icon_context, extension_index,
-                           pixels, sizeof(pixels), &width, &height, &stride)) {
-        if (width == 0u || height == 0u) return;
-        if (width <= 48u && height <= 23u && stride <= 6u &&
-            (size_t)stride * height <= sizeof(pixels)) {
-            draw_centered_packed_icon(lcd, x, y, pixels, width, height, stride,
-                                      black);
-            return;
-        }
-    }
-    draw_app_icon(lcd, extension_index, x, y, font, black);
-}
-
 static uint8_t format_menu_number(uint32_t item, char number[12])
 {
     static const char digits[] = "0123456789ABCDEF";
@@ -3346,8 +3320,7 @@ static void render_menu(d991_lcd_t *lcd, const calculator_ui_t *ui,
             continue;
         }
         (void)format_menu_number(item, number);
-        /* Every tile uses the supplied background first.  Built-in and
-           extension icons are then composited from white-pixel masks. */
+        /* Composite the app icon over the tile background. */
         draw_extension_menu_background(lcd, cell_x, cell_y, selected);
         if (item < CALCULATOR_EXTENSION_MENU_ICON_COUNT - 1u) {
             const calculator_extension_menu_icon_t *icon =
@@ -3356,14 +3329,9 @@ static void render_menu(d991_lcd_t *lcd, const calculator_ui_t *ui,
                                       icon->pixels,
                                       icon->width, icon->height, icon->stride,
                                       !selected);
-        } else if (item < CALCULATOR_UI_BUILTIN_APP_COUNT) {
+        } else {
             draw_app_icon(lcd, item, (int16_t)(cell_x - 2), cell_y, font,
                           !selected);
-        } else {
-            draw_extension_app_icon(lcd, ui,
-                                    item - CALCULATOR_UI_BUILTIN_APP_COUNT,
-                                    (int16_t)(cell_x - 2), cell_y, font,
-                                    !selected);
         }
         /* Keep the serial one physical LCD pixel inside the supplied notch;
            the glyph itself remains an integer-pixel bitmap. */

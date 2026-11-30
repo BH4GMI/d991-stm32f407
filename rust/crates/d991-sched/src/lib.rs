@@ -369,8 +369,6 @@ mod runtime {
         unsafe {
             let scheduler = core::ptr::addr_of_mut!(SCHEDULER);
             (*scheduler).reset(stm32_board_millis());
-            /* 单上下文运行:扩展 VM 不再需要互斥锁,显式清掉锁钩子。 */
-            d991_native_task_set_lock_hooks(None, None, core::ptr::null_mut());
             loop {
                 INPUT_PENDING.store(false, Ordering::Relaxed);
                 LOOP_ITERATIONS = LOOP_ITERATIONS.wrapping_add(1);
@@ -416,14 +414,6 @@ mod runtime {
                 stm32_board_idle();
             }
         }
-    }
-
-    extern "C" {
-        fn d991_native_task_set_lock_hooks(
-            lock: Option<unsafe extern "C" fn(*mut core::ffi::c_void) -> bool>,
-            unlock: Option<unsafe extern "C" fn(*mut core::ffi::c_void)>,
-            context: *mut core::ffi::c_void,
-        );
     }
 }
 

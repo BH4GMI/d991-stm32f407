@@ -1,6 +1,6 @@
 # fx-991CN CW（fx-991CW ClassWiz）功能对齐清单
 
-本清单按 CW 参考机编排。实际 D991 HOME 编号按 [当前交互](../DOCUMENTATION.md#验证与实机记录) 使用。
+本清单按 CW 参考机编排。D991 HOME 编号和与原机的差异见[项目介绍](../../README.md)。
 
 本文由 Luna 查阅 Casio **fx-991CN CW** 官方手册整理，常数数值另核对 NIST。
 本文是 fx-991CN CW 兼容性的唯一覆盖台账。研究记录、现状和验证状态分开填写；

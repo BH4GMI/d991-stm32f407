@@ -4,8 +4,8 @@ D991's own code is distributed under the [MIT license](../LICENSE). Bundled
 third-party components retain their own terms.
 
 - **STM32CubeF4 and CMSIS.** See the [HAL and CMSIS notices](../keil_project/Drivers/THIRD_PARTY.md),
-  the [STM32CubeF4 license](../keil_project/_cube_f4/LICENSE.md), and the
-  [upstream revisions](VENDOR_SOURCES.md). The ST bitmap tables have a
+  the [SDK file and version inventory](VENDOR_SOURCES.md), and the
+  [HAL license](../keil_project/Drivers/STM32F4xx_HAL_Driver/LICENSE.md). The ST bitmap tables have a
   [separate notice](../driver/third_party/stm32_fonts/LICENSE.md).
 - **Fonts.** See the [font source and license notes](../third_party/fonts/README.md)
   for Zpix, Fusion Pixel, BoutiqueBitmap, STIX Two Math and the generated subsets.

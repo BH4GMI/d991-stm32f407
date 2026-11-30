@@ -1104,7 +1104,18 @@ static void handle_key(cn_context_t *ctx, uint8_t row, uint8_t column)
             } else ctx->plot_center+=direction*ctx->plot_span*0.25;
         }
         else if (action==D991_PLOT_VIEW) {
+            int previous=ctx->plot_readout;
             ctx->plot_readout = (ctx->plot_readout + 1) % 3;
+            if(previous==2&&ctx->plot_readout!=2) {
+                /* Nyquist uses plot_span as a Cartesian scale; keep it while
+                   the Bode views carry their own fitted span. */
+                ctx->plot_cart_span=ctx->plot_span;
+                ctx->plot_cart_home=ctx->plot_home_span;
+                if(ctx->plot_kind==3)cn_bode_autofit(ctx);
+            } else if(ctx->plot_readout==2) {
+                ctx->plot_span=ctx->plot_cart_span;
+                ctx->plot_home_span=ctx->plot_cart_home;
+            }
         }
         else if (action==D991_PLOT_RESET) {
             ctx->plot_y_center=0;ctx->plot_pan=true;
@@ -1114,7 +1125,8 @@ static void handle_key(cn_context_t *ctx, uint8_t row, uint8_t column)
             ctx->plot_span = ctx->plot_home_span;
             ctx->plot_center = ctx->plot_home_center;
             ctx->plot_omega = ctx->plot_omega_doc;
-            ctx->bode_mag_center=0;ctx->bode_phase_center=-180;
+            ctx->bode_mag_center=ctx->bode_mag_home;
+            ctx->bode_phase_center=ctx->bode_phase_home;
             if(ctx->plot_kind==1) {
                 double z=ctx->course_values[0],w=ctx->course_values[1];
                 ctx->plot_hi=z>1?12*(z+sqrt(z*z-1))/w:z>0?8/(z*w):12/w;
@@ -1291,6 +1303,10 @@ static void handle_key(cn_context_t *ctx, uint8_t row, uint8_t column)
         case CN_KEY_EXE:
             if (ctx->plot_ready) {
                 ctx->mode = CN_MODE_PLOT; ctx->plot_index = 0;ctx->plot_pan=true;
+                ctx->plot_cart_span=ctx->plot_span;
+                ctx->plot_cart_home=ctx->plot_home_span;
+                if(ctx->plot_kind==4||(ctx->plot_kind==3&&ctx->plot_readout!=2))
+                    cn_bode_autofit(ctx);
                 if(ctx->plot_home_hi<=ctx->plot_home_lo) {
                     ctx->plot_home_lo=ctx->plot_lo;ctx->plot_home_hi=ctx->plot_hi;
                 }

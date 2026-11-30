@@ -14,13 +14,10 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
 # --- Rust 静态库(主机版)---------------------------------------------------
-# calculator_engine / calculator_storage / d991_program_* / d991_memory_pool /
-# d991_basic_ime / d991_system_keys / d991_input_queue / d991_native_package /
+# calculator_engine / calculator_storage / d991_memory_pool /
+# d991_basic_ime / d991_system_keys / d991_input_queue /
 # d991_native_runtime 可移植层的 Rust 实现
 # 以 libd991_ffi.a 提供给全部主机测试;被替换的 .c 不再直接编译。
-# libd991_ffi.a 的 memory_pool 模块经 extern "C" 调用 PSRAM 后端
-# (driver/d991_psram.c,仍为 C 实现),因此每个链接 Rust 库的目标都统一
-# 补上该源文件;拉取到含 memory_pool 的 d991_vm 归档成员时不会产生未定义符号。
 find_program(CARGO_EXECUTABLE
     NAMES cargo cargo.exe
     HINTS "$ENV{USERPROFILE}/.cargo/bin" ENV PATH
@@ -47,7 +44,6 @@ add_custom_target(d991_rust_ffi_host DEPENDS "${D991_RUST_HOST_LIB}")
 
 function(d991_link_rust target)
     add_dependencies(${target} d991_rust_ffi_host)
-    target_sources(${target} PRIVATE ../d991_psram.c)
     # Resolve libm symbols referenced by the Rust archive on GNU linkers.
     if(NOT MSVC)
         target_link_libraries(${target} PRIVATE "${D991_RUST_HOST_LIB}" m)
@@ -131,22 +127,6 @@ add_executable(gt21l16s2w_tests
 target_include_directories(gt21l16s2w_tests PRIVATE ..)
 target_compile_options(gt21l16s2w_tests PRIVATE -Wall -Wextra -Werror -pedantic)
 add_test(NAME gt21l16s2w_tests COMMAND gt21l16s2w_tests)
-
-add_executable(native_package_tests
-    test_native_package.c
-)
-target_include_directories(native_package_tests PRIVATE ..)
-target_compile_options(native_package_tests PRIVATE -Wall -Wextra -Werror -pedantic)
-d991_link_rust(native_package_tests)
-add_test(NAME native_package_tests COMMAND native_package_tests)
-
-add_executable(native_reloc_tests
-    test_native_reloc.c
-)
-target_include_directories(native_reloc_tests PRIVATE ..)
-target_compile_options(native_reloc_tests PRIVATE -Wall -Wextra -Werror -pedantic)
-d991_link_rust(native_reloc_tests)
-add_test(NAME native_reloc_tests COMMAND native_reloc_tests)
 
 add_executable(basic_ime_tests
     test_basic_ime.c
@@ -480,7 +460,7 @@ set_tests_properties(zh_font_coverage PROPERTIES TIMEOUT 120)
 # in well under a second per test).
 set_tests_properties(d991_lcd_tests calculator_engine_tests abi_layout_tests
     gt21l16s2w_tests
-    native_package_tests native_reloc_tests basic_ime_tests system_keys_tests
+    basic_ime_tests system_keys_tests
     input_queue_tests document_view_tests
     latex_layout_tests memory_pool_tests
     advanced_apps_tests layout_validation_preview zh_font_coverage

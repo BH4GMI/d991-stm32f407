@@ -47,4 +47,4 @@ cmake --build keil_project/gcc_lcd_test --target D991_LCD_TEST D991_LCD_IO_TOGGL
 
 ## 历史资料
 
-`.uvprojx` 是早期 Keil 工程入口。旧版 FreeRTOS、TF、EEPROM 和外置程序包的调试资料见 [烧录记录](PROGRAM_RECORD.md) 与 Git 历史（`git show 221b73f:keil_project/README.md`）。
+旧版完整 Keil 工程与生成脚本已移入[本地归档](../docs/DOCUMENTATION.md#本地归档)。旧版 FreeRTOS、TF、EEPROM 和外置程序包的调试记录见 [烧录记录](PROGRAM_RECORD.md)。

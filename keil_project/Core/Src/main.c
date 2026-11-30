@@ -33,10 +33,8 @@ _Static_assert(BUILTIN_NATIVE_COUNT <= 1u,
 /* Provided by driver/control_native/control_native.c (linked into the image). */
 extern const d991_native_descriptor_t *d991_native_descriptor(void);
 extern bool d991_control_needs_poll(const d991_native_context_t *context);
-#include "d991_psram.h"
 #include "d991_memory_pool.h"
 #include "d991_system_keys.h"
-#include "calculator_extension_menu_icons_generated.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -48,23 +46,13 @@ extern char D991_NATIVE_EXEC_END[];
 extern char D991_NATIVE_EXEC_CAPACITY[];
 
 #define D991_INTERNAL_POOL_SIZE (32u * 1024u)
-/* The original 48 KiB CCM extension region now shares its budget with a
- * properly sized Native stack. No startup/other task stack is reduced. */
+/* Reserve the CCM pool used by the ROM application context. */
 #define D991_EXTENSION_RAM_SIZE (40u * 1024u)
 /* The installed panel requires an address triplet before each data byte;
  * contiguous mode was hardware-tested and produced a blank framebuffer. */
 #define D991_LCD_REFRESH_MODE D991_LCD_REFRESH_COMPATIBLE
 #define STORAGE_SAVE_DELAY_MS 2000u
 #define STORAGE_SETTINGS_SAVE_DELAY_MS 750u
-/* Optional PSRAM bring-up check. Defining it to 0 keeps the code compiled but
- * skips the probe at boot; a missing or slow PSRAM simply leaves the memory
- * pool running with internal SRAM only. There is no TF card: the internal
- * Flash calculator-state store is the only persistent backend and the
- * extension list holds only ROM-resident built-in apps. */
-#ifndef D991_CHECK_PSRAM
-#define D991_CHECK_PSRAM 1
-#endif
-
 static d991_lcd_t lcd;
 static d991_native_lcd_adapter_t native_lcd_adapter;
 static d991_native_api_t native_api;
@@ -81,7 +69,6 @@ static const calculator_ui_font_provider_t *font_provider;
 static calc_storage_backend_t storage_backend;
 static d991_flash_storage_t internal_flash_storage;
 static calculator_storage_t storage;
-static d991_psram_t psram;
 static d991_memory_pool_t memory_pool;
 static union {
     max_align_t alignment;
@@ -179,10 +166,7 @@ uint32_t d991_debug_input_queue_dropped;
 uint32_t d991_debug_input_event_latency_max_ms;
 uint32_t d991_debug_memory_pool_internal_used;
 uint32_t d991_debug_memory_pool_internal_high_water;
-uint32_t d991_debug_memory_pool_external_used;
-uint32_t d991_debug_memory_pool_external_high_water;
 uint32_t d991_debug_memory_pool_owner_internal[D991_MEMORY_OWNER_COUNT];
-uint32_t d991_debug_memory_pool_owner_external[D991_MEMORY_OWNER_COUNT];
 uint32_t d991_debug_memory_pool_owner_allocations[D991_MEMORY_OWNER_COUNT];
 uint32_t d991_debug_lcd_refresh_count;
 uint32_t d991_debug_lcd_refresh_last_cycles;
@@ -198,8 +182,7 @@ uint32_t d991_debug_lcd_partial_count;
 static bool startup_checks_pending;
 static uint32_t startup_checks_due;
 typedef enum {
-    STARTUP_STAGE_PSRAM = 2,
-    STARTUP_STAGE_NATIVE,
+    STARTUP_STAGE_NATIVE = 3,
     STARTUP_STAGE_CLOCK = 5,
     STARTUP_STAGE_DONE
 } startup_stage_t;
@@ -417,20 +400,15 @@ static void sample_memory_pool_stats(void)
     /* Allocations advance the generation, including an allocate/free pair
      * between samples. A free or reset without allocations lowers usage. */
     if (memory_pool_sampled_generation == memory_pool.generation_seed &&
-        d991_debug_memory_pool_internal_used == memory_pool.internal_bytes_used &&
-        d991_debug_memory_pool_external_used == memory_pool.external_bytes_used) return;
+        d991_debug_memory_pool_internal_used == memory_pool.internal_bytes_used) return;
     memory_pool_sampled_generation = memory_pool.generation_seed;
     d991_debug_memory_pool_internal_used = memory_pool.internal_bytes_used;
     d991_debug_memory_pool_internal_high_water = memory_pool.internal_high_water;
-    d991_debug_memory_pool_external_used = memory_pool.external_bytes_used;
-    d991_debug_memory_pool_external_high_water = memory_pool.external_high_water;
     for (owner = 0u; owner < D991_MEMORY_OWNER_COUNT; ++owner) {
         d991_memory_owner_stats_t owner_stats;
         if (d991_memory_pool_owner_stats(&memory_pool, owner, &owner_stats)) {
             d991_debug_memory_pool_owner_internal[owner] =
                 owner_stats.internal_bytes_used;
-            d991_debug_memory_pool_owner_external[owner] =
-                owner_stats.external_bytes_used;
             d991_debug_memory_pool_owner_allocations[owner] =
                 owner_stats.allocation_count;
         }
@@ -458,9 +436,6 @@ static void qemu_diagnostics_snapshot(d991_qemu_diagnostics_t *diagnostics)
     diagnostics->pool_internal_used = d991_debug_memory_pool_internal_used;
     diagnostics->pool_internal_high_water =
         d991_debug_memory_pool_internal_high_water;
-    diagnostics->pool_external_used = d991_debug_memory_pool_external_used;
-    diagnostics->pool_external_high_water =
-        d991_debug_memory_pool_external_high_water;
     diagnostics->native_active = native_extension_active;
     diagnostics->stack_overflow = d991_debug_stack_overflow != 0u;
 }
@@ -749,31 +724,10 @@ static bool extension_name_provider(void *context, uint32_t index, char *name,
     return true;
 }
 
-static bool extension_icon_provider(void *context, uint32_t index,
-                                    uint8_t *pixels, size_t capacity,
-                                    uint8_t *width, uint8_t *height,
-                                    uint8_t *stride)
-{
-    const calculator_extension_menu_icon_t *icon;
-    size_t bytes;
-    (void)context;
-    if (index >= BUILTIN_NATIVE_COUNT || pixels == NULL || width == NULL ||
-        height == NULL || stride == NULL) return false;
-    /* Built-in control-engineering extension reuses the CTRL menu icon. */
-    icon = &calculator_extension_menu_icons[CALCULATOR_EXTENSION_MENU_ICON_COUNT - 1u];
-    bytes = (size_t)icon->stride * icon->height;
-    if (capacity < bytes) return false;
-    memcpy(pixels, icon->pixels, bytes);
-    *width = icon->width; *height = icon->height; *stride = icon->stride;
-    return true;
-}
-
 static void register_builtin_extensions(void)
 {
     (void)calculator_ui_set_extension_provider(
         &ui, BUILTIN_NATIVE_COUNT, extension_name_provider, NULL);
-    (void)calculator_ui_set_extension_icon_provider(
-        &ui, extension_icon_provider, NULL);
 }
 
 static void reset_direction_repeat(void)
@@ -825,7 +779,6 @@ static void start_builtin_native_extension(void)
     d991_native_runtime_config_t runtime_config;
     d991_native_task_config_t task_config;
     memset(&runtime_config, 0, sizeof(runtime_config));
-    runtime_config.target_mask = D991_NATIVE_TARGET_STM32F407;
     runtime_config.allocate = extension_allocate;
     runtime_config.release = extension_release;
     runtime_config.memory_context = NULL;
@@ -835,10 +788,6 @@ static void start_builtin_native_extension(void)
     task_config.canvas = &native_canvas;
     task_config.millis = native_api.millis;
     task_config.millis_context = native_api.context;
-    /* LCD transfers are part of render and can take several milliseconds on
-     * the compatible 8080 bus. Keep the watchdog budget bounded but above a
-     * valid full refresh time. */
-    task_config.step_budget_ms = 50u;
     task_config.builtin_descriptor = d991_native_descriptor();
     task_config.builtin_needs_poll = d991_control_needs_poll;
     if (!d991_native_task_submit(&task_config)) {
@@ -871,7 +820,7 @@ static bool restore_boot_settings(void)
     d991_debug_startup_scan_sysclk_mhz = stm32_board_sysclk_mhz();
     startup_pool_ok = d991_memory_pool_init(
         &memory_pool, internal_pool_storage.bytes,
-        sizeof(internal_pool_storage.bytes), &psram);
+        sizeof(internal_pool_storage.bytes));
     if (!startup_pool_ok) return false;
     calculator_controller_set_workspace_allocator(&controller,
         numeric_job_workspace_allocate, numeric_job_workspace_release, NULL);
@@ -901,23 +850,6 @@ static void process_startup_stage(void)
     ++d991_debug_startup_stage_count;
     d991_debug_startup_stage = (uint32_t)startup_stage;
     switch (startup_stage) {
-    case STARTUP_STAGE_PSRAM: {
-#if D991_CHECK_PSRAM
-        d991_psram_bus_t psram_bus;
-        stm32_board_psram_bus(&psram_bus);
-        /* PSRAM is optional on this board; probe/self-test failure simply
-         * leaves the memory pool running with internal SRAM only. */
-        if (psram_bus.transfer != NULL && psram_bus.select != NULL &&
-            psram_bus.delay_us != NULL) {
-            if (d991_psram_create(&psram, &psram_bus)) {
-                if (d991_psram_probe(&psram)) (void)d991_psram_self_test(&psram);
-                else stm32_board_psram_release();
-            }
-        }
-#endif
-        startup_stage = STARTUP_STAGE_NATIVE;
-        break;
-    }
     case STARTUP_STAGE_NATIVE:
         /* The native adapter binds before any extension can start; the
          * Native step itself polls nothing until a submission. */
@@ -992,10 +924,6 @@ static void shutdown(void)
     }
     storage_save_pending = false;
     d991_memory_pool_reset(&memory_pool);
-    if (psram.bus.select != NULL) {
-        d991_psram_quiesce(&psram);
-    }
-    stm32_board_psram_release();
     (void)stm32_board_set_sysclk(STM32_BOARD_QUIET_CORE_MHZ);
     (void)d991_lcd_enter_sleep(&lcd);
 #ifdef D991_QEMU_BOARD
@@ -1177,11 +1105,11 @@ int main(void)
     cursor_time = stm32_board_millis();
     last_key_activity_ms = cursor_time;
     /* Everything not needed by screen/keypad/input/display runs one short
-     * stage at a time on Legacy via process_startup_stage(): memory pool,
-     * PSRAM, native adapter and the restored clock. */
+     * stage at a time on Legacy via process_startup_stage():
+     * native adapter and the restored clock. */
     startup_checks_pending = true;
     startup_checks_due = cursor_time + 1u;
-    startup_stage = STARTUP_STAGE_PSRAM;
+    startup_stage = STARTUP_STAGE_NATIVE;
     d991_debug_startup_stage = (uint32_t)startup_stage;
     d991_debug_startup_stage_count = 0u;
 

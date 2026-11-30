@@ -2,7 +2,7 @@
 
 ## 1. 选型结论
 
-D991 新增 `GT21L16S2W`，封装采用 `SOP8-A`（本体约 4.90 mm x 3.90 mm，1.27 mm 引脚间距）。
+现行固件使用内置字库，以下为 GT21L16S2W 预留接线。芯片封装采用 `SOP8-A`（本体约 4.90 mm x 3.90 mm，1.27 mm 引脚间距）。
 芯片工作电压为 2.7-3.6 V，直接使用 `3V3_D`，不经过 LCD 的 1.5 V 电源或电平转换器。
 
 本型号提供 12 x 12、16 x 16 GB2312 汉字、ASCII 字符和 Unicode/GB2312 转换表，点阵排列为
@@ -11,8 +11,7 @@ D991 新增 `GT21L16S2W`，封装采用 `SOP8-A`（本体约 4.90 mm x 3.90 mm�
 
 ## 2. MCU 接口
 
-字库使用独立 `SPI3`，不与只在复位时扫描的 TF 卡 `SPI2` 共用总线。这样无需在 TF 和字库之间
-切换 SPI 模式，也不会让 UI 字形读取与 `SdTask` 发生总线竞争。
+字库预留使用独立 `SPI3`，旧版 TF 焊盘使用 `SPI2`。现行固件的显示路径使用内置点阵。
 
 | GT21L16S2W | 网络 | STM32F407VGT6 | 连接要求 |
 |---:|---|---|---|
@@ -71,8 +70,6 @@ D991 新增 `GT21L16S2W`，封装采用 `SOP8-A`（本体约 4.90 mm x 3.90 mm�
 5. 断开 MISO 或移除 U8，确认探测/读取失败会回退到固件内置中文，不死机、不阻塞 UI。
 6. 测量正常读取、CS 高电平待机和 `0xB9` 深度睡眠电流，并验证软件关机后 SPI3 无活动。
 
-厂家 API 文件位于 `third_party/genitop/GT21L16S2W`。最终硬件与工具链冻结后，用 MindCraft
-导入 `keil_project/D991_F407.uvprojx`，选择 ARM、GT21L16S2W 并重新生成 `.h/.lib`；不得使用
-GT21L16S2Y 或其他型号库替代。
+厂家 API 文件位于 `third_party/genitop/GT21L16S2W`。重新生成接口库时，在 MindCraft 中选择 ARM 和 GT21L16S2W。
 
-规格依据：[`datasheets/GT21L16S2W.pdf`](../../datasheets/GT21L16S2W.pdf)。
+规格依据：[GT21L16S2W 数据手册（资料镜像）](https://pdf.elecfans.com/p/5174973.html)。

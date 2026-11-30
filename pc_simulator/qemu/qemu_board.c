@@ -417,8 +417,6 @@ void stm32_board_lcd_bus(d991_lcd_bus_t *bus)
     };
 }
 
-void stm32_board_psram_bus(d991_psram_bus_t *bus) { *bus = (d991_psram_bus_t){0}; }
-void stm32_board_psram_release(void) {}
 
 static bool flash_range(uint32_t address, size_t length)
 {

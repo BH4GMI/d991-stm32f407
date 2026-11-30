@@ -373,6 +373,7 @@ void cn_course_document(cn_context_t *ctx)
         ctx->plot_home_lo=lo;ctx->plot_home_hi=hi;
         ctx->plot_readout=(ctx->course_tool_origin==9||ctx->course_tool_origin==10)?2:0;
         ctx->plot_kind=3;
+        if(ctx->plot_readout!=2)cn_bode_autofit(ctx);
         if(course_frequency){
             ctx->plot_omega=ctx->plot_omega_doc=omega;
             ctx->plot_ready=true;ctx->plot_pan=true;
@@ -384,6 +385,9 @@ void cn_course_document(cn_context_t *ctx)
 #define PLOT_MID 32
 #define PLOT_X_LEFT 4
 #define PLOT_X_RIGHT 188
+#define BODE_LEFT 28
+#define BODE_TOP 13
+#define BODE_BOTTOM 51
 
 static void pixel(d991_native_canvas_t *c,int x,int y)
 {
@@ -466,6 +470,32 @@ static double plot_tick_step(double target)
     double decade=pow(10.0,floor(log10(target)));
     double ratio=target/decade;
     return (ratio<=1?1:ratio<=2?2:ratio<=5?5:10)*decade;
+}
+
+static double plot_tick_down(double step)
+{
+    double decade=pow(10.0,floor(log10(step)+1e-9));
+    double ratio=step/decade;
+    if(ratio>4.5)return 2.0*decade;
+    if(ratio>1.5)return decade;
+    return 0.5*decade;
+}
+
+static int plot_tick_count(double step,double center,double half)
+{
+    return (int)floor((center+half)/step+1e-9)-
+        (int)ceil((center-half)/step-1e-9)+1;
+}
+
+/* Phase axes read in degrees: 90/180/360 rather than 1-2-5 decades. */
+static double phase_tick_step(double center,double half)
+{
+    static const double steps[]={90,180,360,720,1440,2880};
+    for(unsigned i=0;i<sizeof(steps)/sizeof(steps[0]);++i) {
+        int count=plot_tick_count(steps[i],center,half);
+        if(count>=2&&count<=3)return steps[i];
+    }
+    return 1440;
 }
 
 static bool cartesian_point(const cn_context_t *ctx,const d991_native_canvas_t *canvas,
@@ -683,6 +713,55 @@ void cn_prepare_bode_example(cn_context_t *ctx)
     ctx->plot_hi=ctx->plot_home_hi=identification?40:8;
     ctx->plot_span=ctx->plot_home_span=identification?1.3:1.7;
     ctx->plot_omega=ctx->plot_omega_doc=1;
+    cn_bode_autofit(ctx);
+}
+
+/* Fit the vertical view to the traced curve so the axis carries values the
+   curve actually visits instead of a fixed +-96 dB window. */
+void cn_bode_autofit(cn_context_t *ctx)
+{
+    enum { SAMPLES=81 };
+    double mag_min=INFINITY,mag_max=-INFINITY;
+    double phase_min=INFINITY,phase_max=-INFINITY,previous=NAN;
+    double span,phase_half;
+    bool have_phase=false;
+
+    if(ctx->plot_kind!=3&&ctx->plot_kind!=4)return;
+    if(!(ctx->plot_hi>ctx->plot_lo)||!(ctx->plot_lo>0))return;
+    for(int i=0;i<SAMPLES;++i) {
+        double fraction=(double)i/(SAMPLES-1);
+        double omega=ctx->plot_lo*pow(ctx->plot_hi/ctx->plot_lo,fraction);
+        double db;
+        if(ctx->plot_kind==4) {
+            db=cn_bode_example_level(ctx,omega);
+        } else {
+            clib_cplx_t response;
+            double amplitude,phase;
+            if(clib_course_frequency(ctx->plot_num,ctx->plot_nd,ctx->plot_den,
+                ctx->plot_dd,omega,&response,&amplitude,&phase)!=CLIB_STATUS_OK||
+               amplitude<=0)continue;
+            db=20*log10(amplitude);
+            while(isfinite(previous)&&phase-previous>180)phase-=360;
+            while(isfinite(previous)&&phase-previous<-180)phase+=360;
+            previous=phase;
+            phase_min=fmin(phase_min,phase);phase_max=fmax(phase_max,phase);
+            have_phase=true;
+        }
+        mag_min=fmin(mag_min,db);
+        mag_max=fmax(mag_max,db);
+    }
+    if(!isfinite(mag_min)||!isfinite(mag_max))return;
+    ctx->bode_mag_center=ctx->bode_mag_home=(mag_min+mag_max)/2;
+    span=(fmax(mag_max-mag_min,2)*0.56+2)/32;
+    if(have_phase) {
+        ctx->bode_phase_center=ctx->bode_phase_home=(phase_min+phase_max)/2;
+        phase_half=(fmax(phase_max-phase_min,10)*0.56+4)/128;
+        span=fmax(span,phase_half);
+    } else {
+        ctx->bode_phase_center=ctx->bode_phase_home=-180;
+    }
+    if(span<0.05)span=0.05;
+    ctx->plot_span=ctx->plot_home_span=span;
 }
 
 static double sweep_x(double fraction)
@@ -690,18 +769,100 @@ static double sweep_x(double fraction)
     return PLOT_X_LEFT+(PLOT_X_RIGHT-PLOT_X_LEFT)*fraction;
 }
 
+static double bode_x(double fraction)
+{
+    return BODE_LEFT+(PLOT_X_RIGHT-BODE_LEFT)*fraction;
+}
+
+static double bode_scale(const cn_context_t *ctx)
+{
+    return ctx->plot_span*(ctx->plot_readout==1?4:1);
+}
+
+static double bode_center(const cn_context_t *ctx)
+{
+    return ctx->plot_readout==1?ctx->bode_phase_center:ctx->bode_mag_center;
+}
+
 static double sweep_y(const cn_context_t *ctx,double value)
 {
     if(ctx->plot_kind==1)
         return PLOT_MID-30*(value-ctx->step_y_center)/ctx->plot_span;
-    if(ctx->plot_readout==1)
-        return PLOT_MID-(value-ctx->bode_phase_center)/(ctx->plot_span*4);
-    return PLOT_MID-(value-ctx->bode_mag_center)/ctx->plot_span;
+    return (BODE_TOP+BODE_BOTTOM)/2.0 -
+        (value-bode_center(ctx))/bode_scale(ctx)*(BODE_BOTTOM-BODE_TOP)/(2*PLOT_MID);
 }
 
 static double frequency_x(const cn_context_t *ctx,double omega)
 {
-    return sweep_x((log(omega)-log(ctx->plot_lo))/(log(ctx->plot_hi)-log(ctx->plot_lo)));
+    return bode_x((log(omega)-log(ctx->plot_lo))/(log(ctx->plot_hi)-log(ctx->plot_lo)));
+}
+
+static void bode_axes(const cn_context_t *ctx,d991_native_canvas_t *canvas)
+{
+    double center=bode_center(ctx), half=PLOT_MID*bode_scale(ctx);
+    double step=plot_tick_step(half*0.8);
+    double log_mid=(log(ctx->plot_lo)+log(ctx->plot_hi))/2;
+    const double ticks[]={ctx->plot_lo,exp(log_mid),ctx->plot_hi};
+    char label[CN_DOC_LINE];
+    calculator_ui_ink_bounds_t ink;
+
+    /* The default span of a solved response is wide; a single nice step can
+       leave one label. Walk down until at least two ticks are on the axis. */
+    if(ctx->plot_readout==1)
+        step=phase_tick_step(center,half);
+    else
+        for(int guard=0;guard<6&&plot_tick_count(step,center,half)<2;++guard)
+            step=plot_tick_down(step);
+
+    segment(canvas,BODE_LEFT,BODE_TOP,BODE_LEFT,BODE_BOTTOM);
+    segment(canvas,BODE_LEFT,BODE_BOTTOM,PLOT_X_RIGHT,BODE_BOTTOM);
+    for(unsigned i=0;i<3u;++i) {
+        int x=(int)bode_x(i/2.0);
+        snprintf(label,sizeof(label),"%.3g",ticks[i]);
+        if(calculator_ui_text_ink_bounds(label,calculator_ui_builtin_zh9_font(),
+            CN_DOC_FONT,false,&ink)&&ink.has_ink) {
+            int width=ink.right-ink.left+1;
+            int left=x-width/2;
+            if(left+width>canvas->width)left=canvas->width-width;
+            segment(canvas,x,BODE_BOTTOM,x,BODE_BOTTOM+2);
+            plot_text(canvas,calculator_ui_rect((int16_t)left,54,(int16_t)width,10),label);
+        }
+    }
+    double values[32];
+    int pys[32],count=0,stride=1;
+    for(double value=ceil((center-half)/step-1e-9)*step;
+        value<=center+half+1e-9&&count<32;value+=step) {
+        double y=sweep_y(ctx,value);
+        if(!(y>=BODE_TOP&&y<=BODE_BOTTOM))continue;
+        values[count]=value;
+        pys[count]=(int)floor(y+0.5);
+        ++count;
+    }
+    if(count>1) {
+        double pitch=fabs((double)(pys[count-1]-pys[0]))/(count-1);
+        if(pitch>1e-9&&pitch<9.5)stride=(int)ceil(10.0/pitch);
+        if(stride<1)stride=1;
+        if(stride>count)stride=count;
+    }
+    for(int i=count-1;i>=0;i-=stride) {
+        int width,left,top;
+        snprintf(label,sizeof(label),"%.3g",values[i]==0?0:values[i]);
+        if(!calculator_ui_text_ink_bounds(label,calculator_ui_builtin_zh9_font(),
+            CN_DOC_FONT,false,&ink)||!ink.has_ink)continue;
+        width=ink.right-ink.left+1;
+        left=(BODE_LEFT-4-width)/2;
+        top=pys[i]-5;
+        if(left+width>BODE_LEFT-2)left=BODE_LEFT-2-width;
+        if(left<0)left=0;
+        if(top<BODE_TOP-2)top=BODE_TOP-2;
+        if(top>BODE_BOTTOM-9)top=BODE_BOTTOM-9;
+        segment(canvas,BODE_LEFT-3,pys[i],BODE_LEFT,pys[i]);
+        plot_text(canvas,calculator_ui_rect((int16_t)left,(int16_t)top,
+            (int16_t)width,10),label);
+    }
+    plot_text(canvas,calculator_ui_rect(1,0,96,10),
+        ctx->plot_readout==1?"Bode (deg)":ctx->plot_kind==4?"Bode渐近 (dB)":"Bode (dB)");
+    if(ctx->plot_pan)plot_text(canvas,calculator_ui_rect(131,0,60,10),"ω(rad/s)");
 }
 
 static void sweep_landmarks(const cn_context_t *ctx,d991_native_canvas_t *canvas)
@@ -731,8 +892,8 @@ static void sweep_landmarks(const cn_context_t *ctx,d991_native_canvas_t *canvas
             double omega=bode_examples[example].omega[i];
             double db=cn_bode_example_level(ctx,omega);
             double x=frequency_x(ctx,omega),y=sweep_y(ctx,db);
-            if(x>=PLOT_X_LEFT&&x<=PLOT_X_RIGHT&&y>=0&&y<canvas->height)
-                plot_landmark(canvas,&labels,(int)x,(int)y,"",omega,db,false);
+            if(x>=BODE_LEFT+2&&x<=PLOT_X_RIGHT-2&&y>=BODE_TOP+2&&y<=BODE_BOTTOM-2)
+                plot_cross(canvas,(int)x,(int)y,true);
         }
     }
 }
@@ -836,16 +997,17 @@ void cn_analysis_plot(cn_context_t *ctx,d991_native_canvas_t *canvas)
             cartesian_axes(ctx,canvas);
             plot_root_endpoints(ctx,canvas);
         } else {
-            int bottom=canvas->height-1;
-            double reference=sweep_y(ctx,step?1:0);
-            segment(canvas,0,bottom,canvas->width-1,bottom);
-            segment(canvas,PLOT_X_LEFT,0,PLOT_X_LEFT,bottom);
-            if((step||ctx->plot_kind==4)&&reference>1&&reference<bottom)
-                for(i=PLOT_X_LEFT;i<=PLOT_X_RIGHT;i+=4)pixel(canvas,i,(int)reference);
-            if(plot_detail(ctx)>=1)
-                for(i=PLOT_X_LEFT+46;i<=PLOT_X_RIGHT;i+=46)
-                    segment(canvas,i,bottom-2,i,bottom);
-            if(step) {
+            if(!step)bode_axes(ctx,canvas);
+            else {
+                int bottom=canvas->height-1;
+                double reference=sweep_y(ctx,1);
+                segment(canvas,0,bottom,canvas->width-1,bottom);
+                segment(canvas,PLOT_X_LEFT,0,PLOT_X_LEFT,bottom);
+                if(reference>1&&reference<bottom)
+                    for(i=PLOT_X_LEFT;i<=PLOT_X_RIGHT;i+=4)pixel(canvas,i,(int)reference);
+                if(plot_detail(ctx)>=1)
+                    for(i=PLOT_X_LEFT+46;i<=PLOT_X_RIGHT;i+=46)
+                        segment(canvas,i,bottom-2,i,bottom);
                 ctx->sweep.step_response=(clib_step_response_t){0};
                 (void)clib_step_response_prepare(ctx->course_values[0],
                     ctx->course_values[1],&ctx->sweep.step_response);
@@ -906,9 +1068,11 @@ void cn_analysis_plot(cn_context_t *ctx,d991_native_canvas_t *canvas)
             }
             value=phase_plot?phase:20*log10(amp);
         }
-        x=sweep_x((double)i/(samples-1));
+        double fraction=(double)i/(samples-1);
+        x=step?sweep_x(fraction):bode_x(fraction);
         y=sweep_y(ctx,value);
-        if(x>=0&&x<canvas->width&&y>=0&&y<canvas->height) {
+        if(x>=0&&x<canvas->width&&y>=0&&y<canvas->height&&
+           (step||(y>=BODE_TOP&&y<=BODE_BOTTOM))) {
             if(ctx->plot_valid[0])segment(canvas,ctx->plot_oldx[0],ctx->plot_oldy[0],(int)x,(int)y);
             else pixel(canvas,(int)x,(int)y);
             ctx->plot_oldx[0]=(int)x;
@@ -937,7 +1101,15 @@ void cn_analysis_plot(cn_context_t *ctx,d991_native_canvas_t *canvas)
             while(obs->value-ctx->course_values[9]<-180)obs->value+=360;
         }
         double y=sweep_y(ctx,obs->value);
-        if(obs->x>=PLOT_X_LEFT&&obs->x<=PLOT_X_RIGHT&&y>=0&&y<canvas->height)
-            plot_cross(canvas,(int)obs->x,(int)y,false);
+        if(step) {
+            if(obs->x>=PLOT_X_LEFT&&obs->x<=PLOT_X_RIGHT&&y>=0&&y<canvas->height)
+                plot_cross(canvas,(int)obs->x,(int)y,false);
+        } else {
+            char reading[CN_DOC_LINE];
+            snprintf(reading,sizeof(reading),"%.3g rad/s %.3g",ctx->plot_omega,obs->value);
+            plot_text(canvas,calculator_ui_rect(79,0,112,10),reading);
+            if(obs->x>=BODE_LEFT+2&&obs->x<=PLOT_X_RIGHT-2&&y>=BODE_TOP+2&&y<=BODE_BOTTOM-2)
+                plot_cross(canvas,(int)obs->x,(int)y,false);
+        }
     }
 }

@@ -93,7 +93,6 @@ add_executable(D991_F407
     ../driver/d991_lcd_stm32f407_hal.c
     ../driver/d991_shutdown_animation.c
     ../driver/d991_keypad_stm32f407_hal.c
-    ../driver/d991_psram.c
     ../driver/d991_native_task.c
     ../driver/d991_native_lcd_adapter.c
     ../driver/d991_native_calculator_adapter.c
@@ -117,7 +116,7 @@ add_executable(D991_F407
     ../driver/calculator_ui_zh9_font.c
     Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c
     Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_cortex.c
-    _cube_f4/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c
+    Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_dma.c
     Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash.c
     Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_flash_ex.c
     Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_gpio.c

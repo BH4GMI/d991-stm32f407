@@ -58,7 +58,6 @@ function(d991_qemu_client target)
     target_compile_definitions(${target} PRIVATE
         D991_QEMU_EXE_PATH="${QEMU_EXE}"
         D991_QEMU_ELF_PATH="${QEMU_ELF}"
-        D991_QEMU_CURRENT_FIRMWARE=1
     )
     target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
     target_link_libraries(${target} PRIVATE ws2_32)

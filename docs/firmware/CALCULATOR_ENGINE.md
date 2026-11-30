@@ -2,7 +2,7 @@
 
 当前计算器的按键和各应用输入流程见 [界面与交互](../ui/UI_IMPLEMENTATION.md)。编辑器和渲染角色的变化见 [UI 排版](../ui/UI_RENDERING.md)。
 
-实际计算层位于 `rust/crates/d991-engine`，经 `d991-ffi` 静态库供 F407 固件和
+按键派发与页面业务在 C 控制器，求值与数值算法由 Rust 提供。实际计算层位于 `rust/crates/d991-engine`，经 `d991-ffi` 静态库供 F407 固件和
 主机测试调用。`driver/calculator_engine.h` 是唯一 C ABI 契约；同名 `.c` 仅保留
 为历史行为参考，不参与构建。内核不依赖窗口系统、HAL 或动态内存。
 

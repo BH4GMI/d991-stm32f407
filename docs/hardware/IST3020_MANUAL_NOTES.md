@@ -1,6 +1,6 @@
 # IST3020 数据手册摘要
 
-本地原始手册：[IST3020.pdf](../../datasheets/IST3020.pdf)
+[IST3020 数据手册 007 版](https://www.buydisplay.com/download/ic/IST3020.pdf)与[项目 LCD 驱动记录](SCREEN_D991_LCD.md)分别保存芯片规格和本机验证结果。
 
 - 文档号：`IST-RD-0049`
 - 版本：`007`

@@ -7,7 +7,6 @@ static uint32_t adapter_millis(void *ctx) { d991_native_lcd_adapter_t *a=ctx; re
 static bool input_poll(void *ctx, d991_native_input_event_t *event) { (void)ctx; (void)event; return false; }
 static uint64_t input_state(void *ctx) { (void)ctx; return 0u; }
 static bool latex(void *ctx,int16_t x,int16_t y,const char*s,size_t n,bool black){d991_native_lcd_adapter_t*a=ctx;return a&&a->text_render&&a->text_render(a->text_context,x,y,s,n,black);}
-static bool resource_read(void *ctx,uint32_t off,void*data,size_t len){(void)ctx;(void)off;if(data!=NULL&&len!=0u)memset(data,0,len);return false;}
 static bool present(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h)
 {
     d991_native_lcd_adapter_t *a=ctx;
@@ -37,7 +36,7 @@ void d991_native_lcd_adapter_bind(d991_native_lcd_adapter_t *a,d991_lcd_t*l,d991
     api->version=D991_NATIVE_API_VERSION; api->size=sizeof(*api); api->millis=adapter_millis;
     api->input_poll=input_poll; api->input_state=input_state; api->canvas_clear=clear;
     api->canvas_present=present; api->canvas_text=text; api->canvas_latex=latex;
-    api->resource_read=resource_read; api->calc_eval=calculate; api->context=a;
+    api->calc_eval=calculate; api->context=a;
     memset(c,0,sizeof(*c));c->pixels=l->framebuffer;c->width=D991_LCD_WIDTH;c->height=D991_LCD_RAM_HEIGHT;c->stride=D991_LCD_WIDTH;c->dirty_width=c->width;c->dirty_height=c->height;
 }
 void d991_native_lcd_adapter_set_calculator_engine(d991_native_lcd_adapter_t *a, calculator_engine_t *e)

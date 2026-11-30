@@ -5,14 +5,45 @@
 | 主题 | 文档 |
 | --- | --- |
 | 固件 | [求值引擎](firmware/CALCULATOR_ENGINE.md)、[状态存储](firmware/CALCULATOR_STORAGE.md)、[内存预算](firmware/D991_MEMORY_BUDGET.md)、[频率与休眠](firmware/DYNAMIC_FREQUENCY.md) |
-| 硬件 | [主板与接线](hardware/D991_HARDWARE_MANUAL.md)、[矩阵键盘](hardware/KEYPAD_LAYOUT.md)、[LCD 驱动](hardware/SCREEN_D991_LCD.md)、[IST3020 手册](hardware/IST3020_MANUAL_NOTES.md)、[LCD 电路](hardware/LCD_PERIPHERAL_CIRCUIT.md)、[字库芯片](hardware/GT21L16S2W_HARDWARE_CONNECTION.md) |
+| 硬件 | [主板接线与在用器件](hardware/D991_HARDWARE_MANUAL.md#现行器件与预留资料)、[矩阵键盘](hardware/KEYPAD_LAYOUT.md)、[LCD 驱动](hardware/SCREEN_D991_LCD.md)、[IST3020 手册](hardware/IST3020_MANUAL_NOTES.md)、[LCD 电路](hardware/LCD_PERIPHERAL_CIRCUIT.md)、[字库芯片](hardware/GT21L16S2W_HARDWARE_CONNECTION.md) |
 | 界面 | [状态与交互](ui/UI_IMPLEMENTATION.md)、[文字、公式与绘图](ui/UI_RENDERING.md)、[CW 功能清单](ui/FX991CW_FUNCTIONS.md)、[页面映射](ui/FX991CW_PAGE_REGISTRY.md) |
 | 控制工程 | [覆盖范围与维护](control/CONTROL_ENGINEERING.md)、[解题手册](control/CONTROL_ENGINEERING_WORKED_SOLUTIONS.md)、[课件题目](control/CONTROL_ENGINEERING_PPT_QUESTIONS.md)、[Rust 迁移与性能](control/CONTROL_ENGINEERING_RUST_PLAN.md) |
-| 构建与调试 | [F407 固件](../keil_project/README.md)、[QEMU 模拟器](../pc_simulator/README.md)、[驱动和布局测试](../driver/README.md)、[Rust 工作区](../rust/README.md)、[第三方来源](VENDOR_SOURCES.md) |
+| 构建与调试 | [F407 固件](../keil_project/README.md)、[QEMU 模拟器](../pc_simulator/README.md)、[驱动和布局测试](../driver/README.md)、[Rust 工作区](../rust/README.md)、[STM32 SDK 与第三方来源](VENDOR_SOURCES.md) |
+
+## C 与 Rust 的分工
+
+正式固件用 **C 完成板级驱动和界面交互，用 Rust 完成可移植计算、状态管理与调度**。CMake 调用 Cargo，将 Rust crate 打包为 `libd991_ffi.a`，与 C 目标文件一起链接到同一个 `D991_F407.elf`。跨语言结构由 C 头文件约定，并由 ABI 测试核对。 [固件构建清单](../keil_project/CMakeLists.txt) · [Rust 工作区](../rust/README.md) · [ABI 测试](../driver/tests/test_abi_layout.c)
+
+| 模块 | C 实现 | Rust 实现 |
+| --- | --- | --- |
+| 启动、调度和键盘 | `main.c` 初始化板卡，`stm32f4xx_it.c` 接收 SysTick 中断，GPIO 适配层驱动矩阵行列 | `d991-sched` 调度主循环，`d991-ui` 维护矩阵扫描、去抖、连发和输入队列 |
+| 普通计算 | `calculator_controller.c` 管理页面业务流程和求值调用，`calculator_formula.c` 处理算式输入的排版结构 | `d991-engine` 实现表达式求值、十进制计算、复数、矩阵、统计和方程等 |
+| 界面与显示 | `calculator_ui*.c` 管理页面状态、布局接线、字库和绘制，LCD 驱动负责总线传输 | `d991-ui-nav` 共享按键与返回语义，`d991-ui` 提供布局和 LCD 差异计算，`d991-typeset` 解析、测量并绘制行内公式 |
+| 存储与内存 | F407 板端执行 Flash 读、擦、写，并向存储层提供回调 | `d991-storage` 管理状态编码、CRC、版本迁移及双槽日志，`d991-vm` 管理内部 SRAM 池和 ROM 应用生命周期 |
+| 控制工程 | `driver/control_native/` 负责表单、按键、画布及绘图交互 | `d991-control` 提供控制工程数值算法，`d991-control-doc` 生成题面、推导步骤和答案 |
+
+Windows 模拟器的桌面外壳用 C++，批量 CLI 和 QEMU 板级适配用 C，仿真机内部运行同一套 C 与 Rust 固件。仓库还包含 C 主机测试、Rust 单元测试及 Python、PowerShell 维护工具。 [模拟器](../pc_simulator/README.md)
+
+### GitHub 为什么显示 C 93.3%、Rust 0.5%
+
+GitHub 的 Languages 条按默认分支中 **Linguist 识别并纳入统计的源文件字节**计算。它会尝试排除第三方代码、生成文件和文档，因此结果取决于文件如何被识别。这一比例衡量仓库文件的体积，无法反映哪些模块负责计算或最终链接了多少机器码。 [GitHub Linguist 统计规则](https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md)
+
+以提交 `67b489f` 的 Git 文件大小作对照，`keil_project/Drivers/` 和 `keil_project/_cube_f4/` 下的 `.c`、`.h` 合计约 **70.1 MB**，全仓库的 `.rs` 约 **1.37 MB**，两份内置中文字库源文件合计约 **184 kB**。这些是按路径和后缀直接加总的原始数值，只用于说明仓库内有哪些大文件，和截图里的 Linguist 统计口径不同。正式固件实际选用的文件以构建清单为准，部分移植前的 C 源文件仅作参考。
 
 ## 验证与实机记录
 
-### 2026-11-30 固件收尾验证
+### 2026-11-30 Bode 图验证
+
+- 正式 F407 镜像的 `text` 为 960,424 B，预留 16,096 B 主栈后，主 SRAM 余 47,488 B，CCM 余 24,576 B。
+- 完整预检和模拟器四项回归通过。已导出 Q10 幅值、相位和 Q12 渐近折线核对显示。本轮验证使用构建和模拟器。 [绘图规则与验证](ui/UI_RENDERING.md#bode-图的轴标注2026-11-30)
+
+### 2026-11-30 清理后的固件验证
+
+- 主机 CTest 23/23、Rust 测试和 QEMU 回归 4/4 通过。QEMU 覆盖控制工程的进入与退出、关机唤醒及再次计算。
+- F407 正式镜像的 `text` 为 957,024 B。预留 16,096 B 主栈后，主 SRAM 余 47,488 B，CCM 余 24,576 B。ELF 和 HEX 的 Flash 保留区检查通过，三个 LCD 诊断镜像构建通过。
+- 本轮为主机、仿真和构建验证。实机记录见下方。
+
+### 2026-11-30 清理前基线
 
 - 主机 CTest 25/25 通过，Rust 工作区测试与 CW 功能追踪检查通过。
 - STM32F407 固件构建通过，ELF 和 HEX 的保留区核验通过。预留 16,096 B 主栈后，主 SRAM 余 44,848 B，CCM 余 24,576 B。
@@ -31,7 +62,7 @@
 
 复位后初始化板级时钟及 LCD 总线，建立 UI、控制器和 ROM 应用注册表。随后从内部 Flash
 恢复状态与对比度，按恢复的对比度初始化面板并提交首帧。首帧之后初始化键盘与输入环，
-再进入 Rust `d991_sched_run()`。主循环随后推进 PSRAM（可选）、原生画布接口及静置时钟的初始化。
+再进入 Rust `d991_sched_run()`。主循环随后初始化原生画布接口并切换到静置时钟。
 
 `ALPHA → SHIFT → =` 直接打开 ROM 控制工程。设置根页为「1 计算设置 / 2 系统设置 / 3 复位」，
 设备工具位于系统设置末项。

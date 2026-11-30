@@ -36,15 +36,15 @@ UI_OFF = {
     "expression": (11, "192s"), "result": (2123, "192s"),
     "message": (2315, "192s"), "cursor": (2508, "H"),
     "error_cursor": (2510, "H"), "menu_index": (2512, "I"),
-    "app_count": (2516, "I"), "extension_name_buffer": (2536, "32s"),
-    "setup_index": (2568, "B"), "frequency_mhz": (2578, "B"),
-    "idle_frequency_mhz": (2579, "B"),
-    "compute_frequency_mhz": (2580, "B"),
-    "frequency_field": (2581, "B"), "contrast": (2582, "B"),
-    "shift": (2589, "B"), "result_valid": (2591, "B"),
-    "error": (2593, "B"),
-    "cursor_visible": (3677, "B"), "display_enabled": (3678, "B"),
-    "storage_index": (3679, "B"), "storage_confirm": (3680, "B"),
+    "app_count": (2516, "I"), "extension_name_buffer": (2528, "32s"),
+    "setup_index": (2560, "B"), "frequency_mhz": (2571, "B"),
+    "idle_frequency_mhz": (2572, "B"),
+    "compute_frequency_mhz": (2573, "B"),
+    "frequency_field": (2574, "B"), "contrast": (2575, "B"),
+    "shift": (2582, "B"), "result_valid": (2584, "B"),
+    "error": (2586, "B"),
+    "cursor_visible": (3669, "B"), "display_enabled": (3670, "B"),
+    "storage_index": (3671, "B"), "storage_confirm": (3672, "B"),
 }
 
 DEBUG_NAMES = [
@@ -103,8 +103,6 @@ DEBUG_EXTRA_NAMES = [
     "d991_debug_lcd_partial_count",
     "d991_debug_memory_pool_internal_used",
     "d991_debug_memory_pool_internal_high_water",
-    "d991_debug_memory_pool_external_used",
-    "d991_debug_memory_pool_external_high_water",
     "d991_debug_code_cache_hits", "d991_debug_code_cache_misses",
     "d991_debug_video_frame", "d991_debug_video_attempt",
     "d991_debug_video_stage", "d991_debug_video_read_calls",
@@ -141,7 +139,6 @@ DEBUG_U32_ARRAYS = {
     "d991_debug_control_phase_last_ms": 8,
     "d991_debug_control_phase_max_ms": 8,
     "d991_debug_memory_pool_owner_internal": 6,
-    "d991_debug_memory_pool_owner_external": 6,
     "d991_debug_memory_pool_owner_allocations": 6,
 }
 
@@ -250,21 +247,6 @@ def main() -> int:
         for name in STATE_NAMES:
             if name in sym:
                 state[name] = target.read8(sym[name]) if name.endswith(("active", "faulted", "valid")) else read_u32(target, sym[name])
-        if "program_loader" in sym:
-            state["program_loader_mounted"] = target.read8(sym["program_loader"])
-            state["program_loader_count"] = read_u32(target, sym["program_loader"] + 4)
-            state["program_loader_rejected"] = read_u32(target, sym["program_loader"] + 8)
-        if "d991_tf_card" in sym:
-            state["tf_initialized"] = target.read8(sym["d991_tf_card"] + 24)
-            state["tf_block_addressing"] = target.read8(sym["d991_tf_card"] + 25)
-            state["tf_sector_count"] = read_u32(target, sym["d991_tf_card"] + 28)
-        runtime_vm = read_u32(target, sym["program_runtime"] + 12) if "program_runtime" in sym else 0
-        vm = {}
-        if runtime_vm:
-            for name, offset in {"pc": 372, "last_error": 380,
-                                 "stack_count": 384, "call_count": 388}.items():
-                vm[name] = read_u32(target, runtime_vm + offset)
-            vm["running"] = target.read8(runtime_vm + 392)
         core = {name: target.read_core_register(name) for name in
                 ("pc", "lr", "sp", "r0", "r1", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9")}
         faults = {"cfsr": target.read32(0xE000ED28),
@@ -310,8 +292,6 @@ def main() -> int:
         lines.extend(f"keypad.{name}={value}" for name, value in keypad_debug.items())
         lines.extend(f"state.{name}={value}" for name, value in state.items())
         lines.extend(f"sched.{name}={value}" for name, value in sched.items())
-        lines.append(f"state.runtime_vm=0x{runtime_vm:08X}")
-        lines.extend(f"vm.{name}={value}" for name, value in vm.items())
         (args.out / "diagnostic.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines))
         print(f"BMP={args.out / 'framebuffer.bmp'}")

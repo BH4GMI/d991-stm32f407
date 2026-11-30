@@ -20,7 +20,7 @@
 | `d991-control-doc` | `control_native_doc.c` 的解答与按需表源码 | 七类31项的无堆解答编排，劳斯四项已展开本科过程；共享数值内核，单独按 `s` 优化冷路径 |
 | `d991-engine` | `driver/calculator_engine.c` | 递归下降求值、复数/矩阵/向量/统计、方程求解/积分/导数、Durand–Kerner 求根、回归、Base-N、FX-991 格式化 |
 | `d991-storage` | `driver/calculator_storage.c`、`driver/d991_flash_storage.c` | 内部 Flash 双槽 CRC 日志、版本迁移与存储布局 |
-| `d991-vm` | `driver/d991_memory_pool.c`、`driver/d991_native_package.c`、`driver/d991_native_runtime.c` | 内存池、ROM 原生应用运行时及保留的原生包 ABI |
+| `d991-vm` | `driver/d991_memory_pool.h`、`driver/d991_native_runtime.h` | 内部 SRAM 页分配器与 ROM 控制工程应用生命周期 |
 | `d991-ui` | `driver/d991_basic_ime.c`、`d991_system_keys.c`、`d991_input_queue.c` | 多击字母输入法、系统键过滤器、SPSC输入队列、数字编辑格几何（`d991_ui_cell.h`）、表格区域（`d991_ui_table.h`）、LCD差异规划（`d991_lcd_diff.h`）、绘图按键（`d991_plot_nav.h`）、墨迹对齐（`d991_ink_layout.h`） |
 | `d991-control` | `driver/control_native/src/*.c`（已删除） | 控制工程算法库（control_lib）：劳斯判据/参量 K 扫描/临界增益、二阶时域指标、终值定理稳态误差、根轨迹规则、幅值/相角裕度、Mason 增益公式、状态空间（Faddeev-LeVerrier/Durand-Kerner/复消元特征向量）与 %.6g 格式化。C 契约是 `driver/control_native/include/control_lib.h`；152 例独立基线 + 过程输出单元测试见 `driver/tests/test_control_{baselines,unit}.c`。`embedded-trim` feature 把 Mason 枚举容量裁剪到固件镜像用的 CLIB_MAX_* 值 |
 | `d991-typeset` | `driver/calculator_ui_latex.c`（现为 C→Rust 薄转发）、`driver/calculator_ui_math_text.c`（未改） | 行内排版引擎：把一行切成文字段与 `$...$` 公式段，解析公式（`\frac`/`\sqrt`/上下标/数组/命令表），给出整行宽度与墨迹上下界，并把公式画进位平面。C 契约是 `driver/d991_typeset.h`；逐像素对拍见 `driver/tests/test_typeset_parity.c` |

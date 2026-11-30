@@ -10,7 +10,6 @@ extern "C" {
 #endif
 
 #define D991_NATIVE_API_VERSION 1u
-#define D991_NATIVE_EVENT_CAPACITY 32u
 
 typedef struct {
     uint32_t code;
@@ -45,8 +44,6 @@ typedef struct {
                         const char *text, size_t length, bool black);
     bool (*canvas_latex)(void *context, int16_t x, int16_t y,
                          const char *text, size_t length, bool black);
-    bool (*resource_read)(void *context, uint32_t offset,
-                          void *data, size_t length);
     int32_t (*calc_eval)(void *context, const char *expression,
                          size_t length, char *result, size_t capacity);
     void *context;
@@ -66,7 +63,6 @@ typedef struct {
     void (*shutdown)(d991_native_context_t *context);
 } d991_native_descriptor_t;
 
-typedef const d991_native_descriptor_t *(*d991_native_descriptor_fn)(void);
 
 #ifdef __cplusplus
 }

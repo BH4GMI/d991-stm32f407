@@ -1,6 +1,6 @@
 # 控制工程 Rust 迁移与计算性能
 
-当前课程及通用功能见 [控制工程范围](CONTROL_ENGINEERING.md)。公式速查内容在 `d991-control-doc/src/quick_reference.rs`，因子展开复用 `d991-control` 的多项式卷积。
+当前课程及通用功能见 [控制工程范围](CONTROL_ENGINEERING.md)。公式速查内容在 `d991-control-doc/src/quick_reference.rs`，因子展开复用 `d991-control` 的多项式卷积。正式版通过 ROM 描述符直接启动控制工程，C 与 Rust 的维护边界见[文档索引](../DOCUMENTATION.md#c-与-rust-的分工)。
 
 2026-11-17 电池场景：`doc_course::cn_rust_doc_conversion`提供Q03静态八行对照，
 UI在解析字段/生成模型之前直接返回；不再计算或输出传递函数。
@@ -98,7 +98,7 @@ ABI、UI与整帧排版对拍、Rust workspace、F407构建、Flash布局和SRAM
 实现方式允许适当优化；硬件 HAL 胶水保留最小 C 或经 `extern "C"` 调用。
 
 **起点备份**：`backup/D991_STM_source_20261117_002523.zip`（989 文件，含 driver/rust/
-keil Core+Drivers+构建配置/tools/pc_simulator/assets/datasheets/根文档；排除 build、
+keil Core+Drivers+构建配置/tools/pc_simulator/assets/根文档；排除 build、
 target、`_cube_f4` 冗余、esp32 编程器等产物，仅保留被引用的那一个 `_cube_f4` HAL dma 源）。
 
 ### 优化是一等目标
@@ -127,7 +127,7 @@ target、`_cube_f4` 冗余、esp32 编程器等产物，仅保留被引用的那
 | `calculator_ui_math_layout.c`/`math_text.c`/`font.c` | 37/77/30 | 待迁；与文字引擎类型耦合，随其一起 |
 | `control_native{,_doc,_course}.c` UI 壳 | 1194/1245/932 | 课程编排/字段校验/绘图准备逐步进 Rust（见上表） |
 | `d991_flash_storage.c` 底层闪存 | 425 | **已迁** `d991-storage/src/flash_storage.rs`（2026-11-17），CRC 查表优化，C 转参考 |
-| `d991_psram.c`/`gt21l16s2w.c` | 164/137 | 硬件外设，保留最小 C 或 extern 封装 |
+| `gt21l16s2w.c` | 137 | 字库硬件预留与主机测试 |
 | 字体数据 `zh/zh9/latin/small_ascii` | 773/608/218/69 | 数据表，迁为 Rust 常量或保留生成产物 |
 | `main.c`/`stm32_board.c`/IRQ/msp/syscalls | 1022/282/… | 硬件胶水/启动，保留最小 C |
 | `d991_lcd_stm32f407_hal.c`/`keypad_stm32f407_hal.c` | 133/67 | HAL 总线适配，保留 C；行选择/延时可优化 |

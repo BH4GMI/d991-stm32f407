@@ -683,7 +683,7 @@ int main(int argc, char **argv)
             key(1,3);assert(ctx.plot_lo>lo&&fabs(ctx.plot_hi/ctx.plot_lo-hi/lo)<1e-6);
             key(0,3);assert(ctx.bode_mag_center>mag);
             frame("bode_move");
-            key(5,3);assert(ctx.plot_lo==lo&&ctx.plot_hi==hi&&ctx.bode_mag_center==0);
+            key(5,3);assert(ctx.plot_lo==lo&&ctx.plot_hi==hi&&ctx.bode_mag_center==ctx.bode_mag_home);
             key(8,0);assert(ctx.plot_readout==1);frame("bode_phase_move");
             key(8,0);assert(ctx.plot_readout==2);
             key(0,3);assert(ctx.plot_y_center>0);frame("nyquist_move_up");

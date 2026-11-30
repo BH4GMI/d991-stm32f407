@@ -1,5 +1,12 @@
 # D991 PC QEMU 模拟器
 
+## 目录与运行数据
+
+- `main.cpp` 是 Windows 图形外壳，`sim_cli.c` 是批量按键入口，两者共用 QEMU 客户端与状态快照。
+- `qemu/` 提供当前固件的仿真板、串口和时序插件。整机回归从这里构建 Cortex-M4 固件。
+- `build_current/` 保存本机构建产物、运行日志和 `calculator-flash.bin`。这个 BIN 是桌面模拟器的计算状态文件。
+- `external/`、`qemu/tools/` 是本机依赖目录。`build/`、`build_cli_verify/`、`build_inspector/` 是旧构建缓存。以上本机目录均由 Git 忽略。
+
 ## 构建与启动
 
 使用 [项目首页](../README.md) 的 Windows 工具链，并将 [供应商记录](../docs/VENDOR_SOURCES.md)
@@ -92,7 +99,7 @@ $sim = 'pc_simulator/build_current/d991_sim_cli.exe'
 
 桌面快照和 CLI 共用格式。`control.fields` 来自控制工程内部表单，包含当前没有显示的字段，
 `control.page` 和 `control.result_scroll` 是应用的页面和结果滚动位置。
-`internal` 包含按键、输入队列、内存池、各任务最低空闲栈和最近一次快照的时间差。
+`internal` 包含按键、输入队列、内存池、主栈预留和高水位和最近一次快照的时间差。
 `last_input` 是主机最近发送的矩阵命令，`last_matrix_press` 是最近一次快照中固件确实收到的按下事件。
 
 卡死时先看 `internal.fault` 和 `sample_age_ms`，再从同目录的 `qemu_protocol.log` 末尾向上查

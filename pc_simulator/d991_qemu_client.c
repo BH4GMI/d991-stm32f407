@@ -13,13 +13,9 @@
 #error D991_QEMU_EXE_PATH must name qemu-system-arm.exe
 #endif
 #ifndef D991_QEMU_ELF_PATH
-#error D991_QEMU_ELF_PATH must name D991_QEMU.elf
+#error D991_QEMU_ELF_PATH must name D991_F407_QEMU.elf
 #endif
-#ifdef D991_QEMU_CURRENT_FIRMWARE
 #define D991_QEMU_MACHINE "mps2-an386"
-#else
-#define D991_QEMU_MACHINE "olimex-stm32-h405"
-#endif
 
 #define SERIAL_LINE_CAPACITY 8192u
 #define START_TIMEOUT_MS 8000u
@@ -50,8 +46,6 @@ static uint32_t fault_last_press;
 static char live_state_path[MAX_PATH];
 static char base_directory[MAX_PATH];
 static char protocol_log_path[MAX_PATH];
-static char temporary_eeprom_path[MAX_PATH];
-static bool temporary_eeprom;
 
 static uint32_t text_crc32(const char *text)
 {
@@ -144,7 +138,6 @@ static bool ensure_directory(const char *path)
     return CreateDirectoryA(path, NULL) != 0 || GetLastError() == ERROR_ALREADY_EXISTS;
 }
 
-#ifdef D991_QEMU_CURRENT_FIRMWARE
 static bool prepare_flash_image(void)
 {
     char path[MAX_PATH];
@@ -168,82 +161,6 @@ static bool prepare_flash_image(void)
     if (!ok) DeleteFileA(path);
     return ok;
 }
-#else
-static bool create_manifest(void)
-{
-    char tf_path[MAX_PATH], d991_path[MAX_PATH], programs_path[MAX_PATH];
-    char pattern[MAX_PATH], manifest_path[MAX_PATH];
-    WIN32_FIND_DATAA entry;
-    HANDLE find;
-    FILE *manifest;
-    if (!join_path(tf_path, sizeof(tf_path), base_directory, "tf_card") ||
-        !join_path(d991_path, sizeof(d991_path), tf_path, "D991") ||
-        !join_path(programs_path, sizeof(programs_path), d991_path, "PROGRAMS") ||
-        !join_path(pattern, sizeof(pattern), programs_path, "*.BIN") ||
-        !join_path(manifest_path, sizeof(manifest_path), tf_path, "qemu_manifest.txt")) return false;
-    if (!ensure_directory(tf_path) || !ensure_directory(d991_path) ||
-        !ensure_directory(programs_path)) return false;
-    manifest = fopen(manifest_path, "wb");
-    if (manifest == NULL) return false;
-    find = FindFirstFileA(pattern, &entry);
-    if (find != INVALID_HANDLE_VALUE) {
-        do {
-            if ((entry.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_HIDDEN |
-                                            FILE_ATTRIBUTE_SYSTEM)) == 0u) {
-                if (fprintf(manifest, "tf_card/D991/PROGRAMS/%s\n", entry.cFileName) < 0) {
-                    FindClose(find);
-                    fclose(manifest);
-                    return false;
-                }
-            }
-        } while (FindNextFileA(find, &entry) != 0);
-        FindClose(find);
-    }
-    return fclose(manifest) == 0;
-}
-
-static bool prepare_test_eeprom(void)
-{
-    char environment[8];
-    char tf_path[MAX_PATH];
-    FILE *file;
-    uint8_t erased[256];
-    unsigned block;
-    bool force_temporary;
-    if (GetEnvironmentVariableA("D991_QEMU_EEPROM", environment, sizeof(environment)) == 0u ||
-        (strcmp(environment, "1") != 0 && strcmp(environment, "temp") != 0)) return true;
-    force_temporary = strcmp(environment, "temp") == 0;
-    if (!join_path(tf_path, sizeof(tf_path), base_directory, "tf_card") ||
-        !join_path(temporary_eeprom_path, sizeof(temporary_eeprom_path), tf_path,
-                   "at24c256.bin")) return false;
-    file = fopen(temporary_eeprom_path, "rb");
-    if (file != NULL) {
-        long size;
-        if (fseek(file, 0, SEEK_END) != 0) { fclose(file); return false; }
-        size = ftell(file);
-        fclose(file);
-        if (size != 32768L) return false;
-        if (force_temporary) temporary_eeprom = true;
-        return true;
-    }
-    file = fopen(temporary_eeprom_path, "wb");
-    if (file == NULL) return false;
-    memset(erased, 0xff, sizeof(erased));
-    for (block = 0u; block < 32768u / sizeof(erased); ++block) {
-        if (fwrite(erased, 1u, sizeof(erased), file) != sizeof(erased)) {
-            fclose(file);
-            DeleteFileA(temporary_eeprom_path);
-            return false;
-        }
-    }
-    if (fclose(file) != 0) {
-        DeleteFileA(temporary_eeprom_path);
-        return false;
-    }
-    temporary_eeprom = true;
-    return true;
-}
-#endif
 
 static uint16_t reserve_tcp_port(void)
 {
@@ -770,12 +687,7 @@ bool d991_sim_init_in_directory(const char *directory)
     } else if (!executable_directory()) {
         return false;
     }
-    if (
-#ifdef D991_QEMU_CURRENT_FIRMWARE
-        !prepare_flash_image() ||
-#else
-        !create_manifest() || !prepare_test_eeprom() ||
-#endif
+    if (!prepare_flash_image() ||
         WSAStartup(MAKEWORD(2, 2), &winsock) != 0) return false;
     serial_port = reserve_tcp_port();
     do { qmp_port = reserve_tcp_port(); } while (qmp_port == serial_port && qmp_port != 0u);
@@ -976,11 +888,6 @@ void d991_sim_shutdown(void)
     if (qemu_job != NULL) { CloseHandle(qemu_job); qemu_job = NULL; }
     if (protocol_log != NULL) { fclose(protocol_log); protocol_log = NULL; }
     if (frame_log != NULL) { fclose(frame_log); frame_log = NULL; }
-    if (temporary_eeprom) {
-        (void)DeleteFileA(temporary_eeprom_path);
-        temporary_eeprom = false;
-        temporary_eeprom_path[0] = '\0';
-    }
     WSACleanup();
     initialized = false;
     shutting_down = false;

@@ -3,7 +3,6 @@
 
 #include "d991_keypad.h"
 #include "d991_lcd.h"
-#include "d991_psram.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -23,9 +22,6 @@
  * There is no TF card and no external EEPROM: the SPI2/SD, 24Cxx and GC433
  * extension backend formerly exposed here have been removed. Extensions are
  * ROM-resident built-in apps only.
- *
- * No PSRAM is fitted on this board; stm32_board_psram_bus() reports an
- * unavailable bus and the application falls back to the internal SRAM pool.
  */
 
 #define STM32_BOARD_BOOT_MHZ 160u
@@ -43,8 +39,6 @@ void stm32_board_idle(void);
 
 void stm32_board_lcd_bus(d991_lcd_bus_t *bus);
 void stm32_board_keypad_bus(d991_keypad_bus_t *bus);
-void stm32_board_psram_bus(d991_psram_bus_t *bus);
-void stm32_board_psram_release(void);
 void stm32_board_system_reset(void);
 
 /* Isolate the LCD and enter the deepest off state allowed by option bytes. */

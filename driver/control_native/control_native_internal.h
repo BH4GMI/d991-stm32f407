@@ -179,6 +179,8 @@ typedef struct {
     bool plot_valid[2];
     int plot_kind; /* 0 Nyquist, 1 step, 2 root locus, 3 frequency, 4 Bode asymptote */
     double bode_mag_center,bode_phase_center;
+    double bode_mag_home,bode_phase_home;
+    float plot_cart_span,plot_cart_home; /* Nyquist viewport kept across Bode */
     double step_y_center;
     int doc_x;
     int solver_method, solver_cursor;
@@ -238,6 +240,7 @@ void cn_analysis_plot(cn_context_t *ctx, d991_native_canvas_t *canvas);
 void cn_plot_info(const cn_context_t *ctx, d991_native_canvas_t *canvas);
 void cn_prepare_bode_example(cn_context_t *ctx);
 double cn_bode_example_level(const cn_context_t *ctx, double omega);
+void cn_bode_autofit(cn_context_t *ctx);
 void cn_prepare_step(cn_context_t *ctx, double zeta, double wn);
 int cn_plot_sample_count(const cn_context_t *ctx);
 int cn_parameter_solve(int method, const double *args, double *value);

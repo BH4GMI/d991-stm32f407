@@ -298,12 +298,7 @@ typedef enum {
 
 typedef bool (*calculator_ui_extension_name_fn)(void *context, uint32_t index,
                                                  char *name, size_t capacity);
-typedef bool (*calculator_ui_extension_icon_fn)(void *context, uint32_t index,
-                                                 uint8_t *pixels, size_t capacity,
-                                                 uint8_t *width, uint8_t *height,
-                                                 uint8_t *stride);
-typedef bool (*calculator_ui_video_name_fn)(void *context, uint32_t index,
-                                            char *name, size_t capacity);
+
 typedef bool (*calculator_ui_variable_value_fn)(void *context, uint8_t index,
                                                  char *value, size_t capacity);
 
@@ -328,8 +323,6 @@ typedef struct {
     uint32_t app_count;
     void *extension_name_context;
     calculator_ui_extension_name_fn extension_name;
-    void *extension_icon_context;
-    calculator_ui_extension_icon_fn extension_icon;
     char extension_name_buffer[CALCULATOR_UI_EXTENSION_NAME_CAPACITY];
     uint8_t setup_index;
     uint8_t setup_scroll;
@@ -677,9 +670,6 @@ void calculator_ui_set_storage_status(calculator_ui_t *ui, bool present,
 bool calculator_ui_set_extension_provider(
     calculator_ui_t *ui, uint32_t count,
     calculator_ui_extension_name_fn name_provider, void *context);
-bool calculator_ui_set_extension_icon_provider(
-    calculator_ui_t *ui, calculator_ui_extension_icon_fn icon_provider,
-    void *context);
 const char *calculator_ui_app_name(calculator_ui_t *ui, uint32_t app);
 /* Insert literal text at the cursor (used by the controller for RCL). */
 bool calculator_ui_insert_text(calculator_ui_t *ui, const char *text);

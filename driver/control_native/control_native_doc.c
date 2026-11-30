@@ -968,6 +968,7 @@ void cn_course_calculate_document(cn_context_t *ctx)
         ctx->plot_center=ctx->plot_home_center=-.5;
         if(ctx->course_tool_origin>=0)cn_course_line(ctx,"=看频率轨迹");
     }
+    if(ctx->plot_ready&&ctx->plot_kind==3&&ctx->plot_readout!=2)cn_bode_autofit(ctx);
 }
 
 static void build_routh(cn_context_t *ctx)
@@ -1137,7 +1138,9 @@ static int prepare_pz(cn_context_t *ctx,const clib_cplx_t *p,int np,
     ctx->plot_lo=0.001;ctx->plot_hi=1000;ctx->plot_omega=ctx->plot_omega_doc=1;
     ctx->plot_center=ctx->plot_home_center=kind==2?-1:-0.5;
     ctx->plot_span=ctx->plot_home_span=kind==2?8:3;
-    ctx->plot_readout=0;ctx->plot_pan=false;ctx->plot_y_center=0;return 1;
+    ctx->plot_readout=0;ctx->plot_pan=false;ctx->plot_y_center=0;
+    if(kind==3)cn_bode_autofit(ctx);
+    return 1;
 }
 
 static void build_root_locus(cn_context_t *ctx)
@@ -1253,6 +1256,7 @@ static void build_margin(cn_context_t *ctx)
         ctx->plot_omega = ctx->plot_omega_doc = 1;
         ctx->plot_center = ctx->plot_home_center = -0.5;
         ctx->plot_span = ctx->plot_home_span = 3;
+        cn_bode_autofit(ctx);
     }
 }
 static void build_mason(cn_context_t *ctx)
@@ -1321,6 +1325,7 @@ static void build_mason(cn_context_t *ctx)
     ctx->plot_span = ctx->plot_home_span = 3;
     ctx->plot_omega_doc = 1;
     ctx->plot_readout = 0;
+    cn_bode_autofit(ctx);
 }
 static void build_state(cn_context_t *ctx)
 {
@@ -1370,6 +1375,7 @@ static void build_state(cn_context_t *ctx)
     ctx->plot_span = ctx->plot_home_span = 3;
     ctx->plot_center = ctx->plot_home_center = -0.5;
     ctx->plot_readout = 0;
+    cn_bode_autofit(ctx);
 }
 bool cn_check_field(cn_context_t *ctx, int index)
 {
@@ -1463,7 +1469,9 @@ static void build_document(cn_context_t *ctx)
     ctx->plot_ready = false;
     ctx->doc_x=0;ctx->plot_kind=0;ctx->plot_readout=0;
     ctx->plot_pan=true;ctx->plot_y_center=0;ctx->plot_home_lo=ctx->plot_home_hi=0;
-    ctx->bode_mag_center=0;ctx->bode_phase_center=-180;
+    ctx->bode_mag_center=ctx->bode_mag_home=0;
+    ctx->bode_phase_center=ctx->bode_phase_home=-180;
+    ctx->plot_cart_span=ctx->plot_cart_home=3;
     ctx->doc_overflow=false;
     {
         int i;

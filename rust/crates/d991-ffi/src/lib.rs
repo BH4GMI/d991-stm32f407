@@ -124,7 +124,6 @@ pub struct D991AbiProbe {
     pub off_input_queue_dropped: u32,
     pub enum_status_memory: u32,
     pub size_memory_pool: u32,
-    pub off_memory_pool_psram: u32,
     pub off_memory_pool_lock_enter: u32,
     pub off_memory_pool_objects: u32,
     pub size_memory_object: u32,
@@ -133,13 +132,6 @@ pub struct D991AbiProbe {
     pub off_memory_object_owner: u32,
     pub size_memory_stats: u32,
     pub size_memory_owner_stats: u32,
-    pub enum_native_reloc_type: u32,
-    pub enum_native_package_status: u32,
-    pub size_native_package_reader: u32,
-    pub size_native_package: u32,
-    pub off_native_package_display_name: u32,
-    pub off_native_package_source_path: u32,
-    pub size_native_image: u32,
     pub size_native_input_event: u32,
     pub size_native_canvas: u32,
     pub size_native_api: u32,
@@ -147,7 +139,7 @@ pub struct D991AbiProbe {
     pub off_native_descriptor_init: u32,
     pub size_native_runtime_config: u32,
     pub size_native_runtime: u32,
-    pub off_native_runtime_descriptor_storage: u32,
+    pub off_native_runtime_descriptor: u32,
     pub size_clib_routh: u32,
     pub size_clib_mason_result: u32,
     pub size_clib_mason_path: u32,
@@ -250,7 +242,6 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
         off_input_queue_dropped: offset_of!(ui::D991InputQueue, dropped) as u32,
         enum_status_memory: size_of::<vm::D991MemoryStatus>() as u32,
         size_memory_pool: size_of::<vm::D991MemoryPool>() as u32,
-        off_memory_pool_psram: offset_of!(vm::D991MemoryPool, psram) as u32,
         off_memory_pool_lock_enter: offset_of!(vm::D991MemoryPool, lock_enter) as u32,
         off_memory_pool_objects: offset_of!(vm::D991MemoryPool, objects) as u32,
         size_memory_object: size_of::<vm::D991MemoryObject>() as u32,
@@ -259,20 +250,6 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
         off_memory_object_owner: offset_of!(vm::D991MemoryObject, owner) as u32,
         size_memory_stats: size_of::<vm::D991MemoryStats>() as u32,
         size_memory_owner_stats: size_of::<vm::D991MemoryOwnerStats>() as u32,
-        // native 扩展域(d991_vm::native_package / native_runtime)。
-        enum_native_reloc_type: size_of::<vm::native_package::D991NativeRelocationType>() as u32,
-        enum_native_package_status: size_of::<vm::native_package::D991NativePackageStatus>() as u32,
-        size_native_package_reader: size_of::<vm::native_package::D991NativePackageReader>() as u32,
-        size_native_package: size_of::<vm::native_package::D991NativePackage>() as u32,
-        off_native_package_display_name: offset_of!(
-            vm::native_package::D991NativePackage,
-            display_name
-        ) as u32,
-        off_native_package_source_path: offset_of!(
-            vm::native_package::D991NativePackage,
-            source_path
-        ) as u32,
-        size_native_image: size_of::<vm::native_package::D991NativeImage>() as u32,
         size_native_input_event: size_of::<vm::native_runtime::D991NativeInputEvent>() as u32,
         size_native_canvas: size_of::<vm::native_runtime::D991NativeCanvas>() as u32,
         size_native_api: size_of::<vm::native_runtime::D991NativeApi>() as u32,
@@ -281,9 +258,9 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
             as u32,
         size_native_runtime_config: size_of::<vm::native_runtime::D991NativeRuntimeConfig>() as u32,
         size_native_runtime: size_of::<vm::native_runtime::D991NativeRuntime>() as u32,
-        off_native_runtime_descriptor_storage: offset_of!(
+        off_native_runtime_descriptor: offset_of!(
             vm::native_runtime::D991NativeRuntime,
-            descriptor_storage
+            descriptor
         ) as u32,
         // control_lib 域(d991_control;C 契约 driver/control_native/include/control_lib.h)。
         // 五个容量值同时校验:固件构建(control-trim)与主机构建(默认)各自
