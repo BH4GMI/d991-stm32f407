@@ -1,0 +1,10 @@
+[package]
+name = "d991-control-doc"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+d991-control = { path = "../d991-control" }
+
+[lib]
+crate-type = ["rlib"]

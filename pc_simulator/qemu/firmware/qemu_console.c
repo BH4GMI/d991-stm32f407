@@ -14,6 +14,33 @@ static uint32_t dropped_rx;
 static uint32_t log_sequence;
 static uint8_t configured_log_level = 2u;
 
+#ifdef D991_QEMU_BOARD
+/* UART0 of the MPS2 AN386, exposed as the first QEMU serial device. */
+#define MPS2_UART ((volatile uint32_t *)0x40004000u)
+enum { UART_DATA, UART_STATE, UART_CTRL, UART_IRQ, UART_BAUDDIV };
+
+void qemu_console_init(void)
+{
+    MPS2_UART[UART_BAUDDIV] = SystemCoreClock / QEMU_USART_BAUD;
+    MPS2_UART[UART_CTRL] = 3u;
+}
+
+bool qemu_console_read_byte(uint8_t *value)
+{
+    if (value == NULL || (MPS2_UART[UART_STATE] & 2u) == 0u) return false;
+    *value = (uint8_t)MPS2_UART[UART_DATA];
+    return true;
+}
+
+void qemu_console_write_bytes(const uint8_t *data, size_t size)
+{
+    if (data == NULL) return;
+    for (size_t index = 0u; index < size; ++index) {
+        while ((MPS2_UART[UART_STATE] & 1u) != 0u) { }
+        MPS2_UART[UART_DATA] = data[index];
+    }
+}
+#else
 void qemu_console_init(void)
 {
     RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
@@ -47,6 +74,7 @@ void qemu_console_write_bytes(const uint8_t *data, size_t size)
     }
     while ((QEMU_USART->SR & USART_SR_TC) == 0u) { }
 }
+#endif
 
 void qemu_console_write(const char *text)
 {

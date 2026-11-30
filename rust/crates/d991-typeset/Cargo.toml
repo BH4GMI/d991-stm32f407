@@ -1,0 +1,16 @@
+[package]
+name = "d991-typeset"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "d991_typeset"
+crate-type = ["rlib"]
+# 完整数学度量必须拿真实字库跑,而字形与
+# 文字引擎都是 C(`calculator_ui_text_measure` 等)。纯 Rust 的 cargo test
+# 二进制链接不到这些符号,强行加桩只会验证桩本身。
+# 验收线是 CTest 里的 `typeset_parity_tests`:同一个二进制里跑 C 基线与
+# Rust 实现,对拍 31 个解答页的每一行、每条公式和整棵解析树。
+# tests/array_geometry.rs 只测不依赖字库的共享几何，可独立运行，无 C 桩。
+test = false
+doctest = false

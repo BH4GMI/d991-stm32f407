@@ -2,6 +2,7 @@
 #define CALCULATOR_UI_LATEX_H
 
 #include "calculator_ui_text_engine.h"
+#include "calculator_ui_view.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -40,7 +41,8 @@ typedef enum {
     CALCULATOR_UI_LATEX_NODE_SCRIPT,
     CALCULATOR_UI_LATEX_NODE_FRACTION,
     CALCULATOR_UI_LATEX_NODE_ROOT,
-    CALCULATOR_UI_LATEX_NODE_ARRAY
+    CALCULATOR_UI_LATEX_NODE_ARRAY,
+    CALCULATOR_UI_LATEX_NODE_DOTS
 } calculator_ui_latex_node_type_t;
 
 typedef struct {
@@ -63,6 +65,8 @@ typedef struct {
     uint8_t rows;
     uint8_t columns;
     uint8_t rules_after;
+    /* Bit r: horizontal rule before row r (rows means the bottom rule). */
+    uint16_t row_rules;
 } calculator_ui_latex_array_t;
 
 typedef struct {
@@ -96,6 +100,12 @@ void calculator_ui_latex_draw(
     const calculator_ui_latex_t *document,
     const calculator_ui_font_provider_t *font,
     calculator_ui_text_font_t text_font, bool foreground_black);
+
+void calculator_ui_latex_draw_region(
+    d991_lcd_t *lcd, int16_t x, int16_t lower_left_y,
+    const calculator_ui_latex_t *document,
+    const calculator_ui_font_provider_t *font,
+    calculator_ui_text_font_t text_font, bool black, calculator_ui_rect_t clip);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,8 @@
 #include "d991_lcd.h"
+#include "d991_lcd_diff.h"
+#ifdef D991_QEMU_BOARD
+#include "qemu_trace.h"
+#endif
 
 #include <string.h>
 
@@ -15,12 +19,12 @@ const uint8_t d991_lcd_icon_columns[D991_LCD_ICON_COUNT] = {
 
 static const uint8_t init_sequence_1[] = {
     0x88u, 0x88u, 0x88u, 0x88u, 0x93u, 0xe3u,
-    0xf8u, 0x00u, 0x2eu, 0x81u, 0x2au
+    0xf8u, 0x00u, 0x2cu
 };
 
 static const uint8_t init_sequence_2[] = {
-    0x81u, 0x25u, 0x84u, 0x3fu, 0x83u, 0x10u,
-    0x00u, 0x32u, 0xa0u, 0xc8u, 0xa4u, 0xafu
+    0x84u, 0x3fu, 0x83u, 0x10u,
+    0x00u, 0x32u, 0xa0u, 0xc8u, 0xa4u
 };
 
 static bool bus_valid(const d991_lcd_bus_t *bus)
@@ -69,6 +73,13 @@ static void write_byte_selected(d991_lcd_t *lcd, bool data_mode, uint8_t value)
     lcd->bus.set_wr(lcd->bus.context, true);
 }
 
+static void begin_write(d991_lcd_t *lcd)
+{
+    lcd->bus.set_data_bus_output(lcd->bus.context, true);
+    lcd->bus.set_rd(lcd->bus.context, true);
+    select_bus(lcd);
+}
+
 static d991_lcd_result_t write_selected(d991_lcd_t *lcd, bool data_mode,
                                         const uint8_t *bytes, size_t count)
 {
@@ -78,27 +89,18 @@ static d991_lcd_result_t write_selected(d991_lcd_t *lcd, bool data_mode,
         return D991_LCD_ERROR_ARGUMENT;
     }
 
-    lcd->bus.set_data_bus_output(lcd->bus.context, true);
-    lcd->bus.set_rd(lcd->bus.context, true);
-    select_bus(lcd);
+    begin_write(lcd);
     for (i = 0u; i < count; ++i) {
         write_byte_selected(lcd, data_mode, bytes[i]);
     }
     return D991_LCD_OK;
 }
 
-static d991_lcd_result_t set_address_selected(d991_lcd_t *lcd, uint8_t page,
-                                               uint16_t column)
+static void set_address_selected(d991_lcd_t *lcd, uint8_t page, uint16_t column)
 {
-    uint8_t commands[3];
-
-    if (page >= D991_LCD_PAGES || column >= D991_LCD_WIDTH) {
-        return D991_LCD_ERROR_ARGUMENT;
-    }
-    commands[0] = D991_CMD_PAGE(page);
-    commands[1] = D991_CMD_COLUMN_HIGH(column);
-    commands[2] = D991_CMD_COLUMN_LOW(column);
-    return write_selected(lcd, false, commands, sizeof(commands));
+    write_byte_selected(lcd, false, D991_CMD_PAGE(page));
+    write_byte_selected(lcd, false, D991_CMD_COLUMN_HIGH(column));
+    write_byte_selected(lcd, false, D991_CMD_COLUMN_LOW(column));
 }
 
 d991_lcd_result_t d991_lcd_create(d991_lcd_t *lcd, const d991_lcd_bus_t *bus)
@@ -135,7 +137,7 @@ d991_lcd_result_t d991_lcd_hardware_reset(d991_lcd_t *lcd)
     lcd->bus.set_cs(lcd->bus.context, false);
     /* Hold every line low (RESETB included) while the board 3.3V rail and the
      * level shifter ramp; the datasheet only says "wait for power to
-     * stabilize" with no number, so keep the reference value. */
+     * stabilize" without specifying a duration. Keep the reference 20 ms. */
     lcd->bus.delay_ms(lcd->bus.context, 20u);
 
     lcd->bus.write_data_bus(lcd->bus.context, 0xffu);
@@ -151,18 +153,16 @@ d991_lcd_result_t d991_lcd_hardware_reset(d991_lcd_t *lcd)
      * reference article's 63 ms carried five orders of magnitude more
      * margin than required. */
     lcd->bus.set_reset(lcd->bus.context, false);
-    lcd->bus.delay_ms(lcd->bus.context, 2u);
-    /* Internal reset completes within tR max 1.0 us; 2 ms keeps ~2000x
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
+    /* Internal reset completes within tR max 1.0 us; 1 ms keeps ~1000x
      * margin before the first command. */
     lcd->bus.set_reset(lcd->bus.context, true);
-    lcd->bus.delay_ms(lcd->bus.context, 2u);
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
     return D991_LCD_OK;
 }
 
-d991_lcd_result_t d991_lcd_init(d991_lcd_t *lcd)
+d991_lcd_result_t d991_lcd_init_at_contrast(d991_lcd_t *lcd, uint8_t contrast)
 {
-    static const uint8_t start_address[] = {0xb0u, 0x10u, 0x00u};
-    size_t i;
     d991_lcd_result_t result;
 
     if (lcd == NULL) {
@@ -178,33 +178,42 @@ d991_lcd_result_t d991_lcd_init(d991_lcd_t *lcd)
         release_bus(lcd);
         return result;
     }
-    /* Empirical charge-pump / level-shifter settle time between the two
-     * command groups; the IST3020 datasheet gives no number. Too short only
-     * degrades the picture (no hardware damage), but keep a margin. */
-    lcd->bus.delay_ms(lcd->bus.context, 100u);
+    /* IST3020 Figure 22: booster, regulator and follower start in stages. */
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
+    write_byte_selected(lcd, false, 0x2eu);
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
+    write_byte_selected(lcd, false, 0x2fu);
+    write_byte_selected(lcd, false, 0x81u);
+    write_byte_selected(lcd, false, (uint8_t)(contrast & 0x3fu));
+    /* Empirical charge-pump settle time between the two command groups; the
+     * IST3020 datasheet gives no number. 0x2F (follower) is already active, so
+     * this gives V0-V4 time to settle while the display is still off. */
+    lcd->bus.delay_ms(lcd->bus.context, 20u);
 
     result = write_selected(lcd, false, init_sequence_2, sizeof(init_sequence_2));
-    if (result != D991_LCD_OK) {
-        release_bus(lcd);
-        return result;
-    }
-    lcd->bus.delay_ms(lcd->bus.context, 1u);
-
-    result = write_selected(lcd, false, start_address, sizeof(start_address));
-    if (result == D991_LCD_OK) {
-        for (i = 0u; i < D991_LCD_FRAMEBUFFER_SIZE; ++i) {
-            write_byte_selected(lcd, true, 0x00u);
-        }
-    }
     release_bus(lcd);
-    lcd->bus.delay_ms(lcd->bus.context, 1u);
     if (result != D991_LCD_OK) {
         return result;
     }
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
 
-    memset(lcd->framebuffer, 0, sizeof(lcd->framebuffer));
+    /* Load the first frame before display-on. The D991 panel needs explicit
+     * page/column commands; a single linear clear is not reliable on it. */
+    result = d991_lcd_refresh(lcd, D991_LCD_REFRESH_COMPATIBLE);
+    if (result != D991_LCD_OK) {
+        return result;
+    }
+    lcd->bus.delay_ms(lcd->bus.context, 1u);
+    result = d991_lcd_set_display_enabled(lcd, true);
+    if (result != D991_LCD_OK) return result;
     lcd->initialized = true;
     return D991_LCD_OK;
+}
+
+d991_lcd_result_t d991_lcd_init(d991_lcd_t *lcd)
+{
+    d991_lcd_clear_buffer(lcd, false);
+    return d991_lcd_init_at_contrast(lcd, 0x25u);
 }
 
 d991_lcd_result_t d991_lcd_write_commands(d991_lcd_t *lcd,
@@ -250,6 +259,9 @@ d991_lcd_result_t d991_lcd_read_status(d991_lcd_t *lcd, uint8_t *status)
 void d991_lcd_clear_buffer(d991_lcd_t *lcd, bool black)
 {
     if (lcd != NULL) {
+#ifdef D991_QEMU_BOARD
+        d991_qemu_trace_clear();
+#endif
         memset(lcd->framebuffer, black ? 0xff : 0x00, sizeof(lcd->framebuffer));
     }
 }
@@ -393,23 +405,16 @@ d991_lcd_result_t d991_lcd_refresh_compatible(d991_lcd_t *lcd)
 {
     uint8_t page;
     uint16_t column;
-    d991_lcd_result_t result;
 
     if (lcd == NULL) {
         return D991_LCD_ERROR_ARGUMENT;
     }
-    lcd->bus.set_data_bus_output(lcd->bus.context, true);
-    lcd->bus.set_rd(lcd->bus.context, true);
-    select_bus(lcd);
+    begin_write(lcd);
     write_byte_selected(lcd, false, 0xe3u);
 
     for (page = 0u; page < D991_LCD_PAGES; ++page) {
         for (column = 0u; column < D991_LCD_WIDTH; ++column) {
-            result = set_address_selected(lcd, page, column);
-            if (result != D991_LCD_OK) {
-                release_bus(lcd);
-                return result;
-            }
+            set_address_selected(lcd, page, column);
             write_byte_selected(lcd, true,
                 lcd->framebuffer[(size_t)page * D991_LCD_WIDTH + column]);
         }
@@ -423,18 +428,13 @@ d991_lcd_result_t d991_lcd_refresh_contiguous(d991_lcd_t *lcd)
 {
     uint8_t page;
     uint16_t column;
-    d991_lcd_result_t result;
 
     if (lcd == NULL) {
         return D991_LCD_ERROR_ARGUMENT;
     }
-    select_bus(lcd);
+    begin_write(lcd);
     for (page = 0u; page < D991_LCD_PAGES; ++page) {
-        result = set_address_selected(lcd, page, 0u);
-        if (result != D991_LCD_OK) {
-            release_bus(lcd);
-            return result;
-        }
+        set_address_selected(lcd, page, 0u);
         for (column = 0u; column < D991_LCD_WIDTH; ++column) {
             write_byte_selected(lcd, true,
                 lcd->framebuffer[(size_t)page * D991_LCD_WIDTH + column]);
@@ -466,8 +466,8 @@ d991_lcd_result_t d991_lcd_refresh(d991_lcd_t *lcd, d991_lcd_refresh_mode_t mode
 d991_lcd_result_t d991_lcd_refresh_changed(d991_lcd_t *lcd,
                                            d991_lcd_refresh_mode_t mode)
 {
-    uint16_t min_column = D991_LCD_WIDTH, max_column = 0u, column;
-    uint8_t min_page = D991_LCD_PAGES, max_page = 0u, page;
+    d991_lcd_diff_plan_t plan;
+    uint8_t page;
     d991_lcd_result_t result;
     if (lcd == NULL) return D991_LCD_ERROR_ARGUMENT;
     if (!lcd->sent_framebuffer_valid) {
@@ -479,31 +479,21 @@ d991_lcd_result_t d991_lcd_refresh_changed(d991_lcd_t *lcd,
         }
         return result;
     }
-    for (page = 0u; page < D991_LCD_PAGES; ++page) {
-        for (column = 0u; column < D991_LCD_WIDTH; ++column) {
-            size_t index = (size_t)page * D991_LCD_WIDTH + column;
-            if (lcd->framebuffer[index] != lcd->sent_framebuffer[index]) {
-                if (column < min_column) min_column = column;
-                if (column > max_column) max_column = column;
-                if (page < min_page) min_page = page;
-                if (page > max_page) max_page = page;
-            }
-        }
+    d991_ui_lcd_diff(lcd->framebuffer,lcd->sent_framebuffer,&plan);
+    for(page=0;page<D991_LCD_PAGES;) {
+        uint8_t first_page=page;
+        uint16_t first=plan.pages[page].first,end=plan.pages[page].end;
+        if(first==end){++page;continue;}
+        /* Merge equal adjacent spans: full/dense updates retain the original
+           transfer shape and command count, sparse rows never widen others. */
+        while(page+1u<D991_LCD_PAGES && plan.pages[page+1u].first==first &&
+              plan.pages[page+1u].end==end)++page;
+        result=d991_lcd_refresh_region(lcd,first,(uint8_t)(first_page*8u),
+            (uint16_t)(end-first),(uint8_t)((page-first_page+1u)*8u),mode);
+        if(result!=D991_LCD_OK)return result;
+        ++page;
     }
-    if (min_page == D991_LCD_PAGES) return D991_LCD_OK;
-    result = d991_lcd_refresh_region(lcd, min_column, (uint8_t)(min_page * 8u),
-                                     (uint16_t)(max_column - min_column + 1u),
-                                     (uint8_t)((max_page - min_page + 1u) * 8u),
-                                     mode);
-    if (result == D991_LCD_OK) {
-        for (page = min_page; page <= max_page; ++page) {
-            for (column = min_column; column <= max_column; ++column) {
-                size_t index = (size_t)page * D991_LCD_WIDTH + column;
-                lcd->sent_framebuffer[index] = lcd->framebuffer[index];
-            }
-        }
-    }
-    return result;
+    return D991_LCD_OK;
 }
 
 d991_lcd_result_t d991_lcd_refresh_region(d991_lcd_t *lcd, uint16_t x,
@@ -516,7 +506,6 @@ d991_lcd_result_t d991_lcd_refresh_region(d991_lcd_t *lcd, uint16_t x,
     uint8_t page;
     uint16_t column;
     uint16_t end_column;
-    d991_lcd_result_t result;
 
     if (lcd == NULL || width == 0u || height == 0u ||
         x >= D991_LCD_WIDTH || y >= D991_LCD_RAM_HEIGHT ||
@@ -529,26 +518,18 @@ d991_lcd_result_t d991_lcd_refresh_region(d991_lcd_t *lcd, uint16_t x,
     first_page = (uint8_t)(y >> 3u);
     last_page = (uint8_t)(((uint16_t)y + height - 1u) >> 3u);
     end_column = (uint16_t)(x + width);
-    select_bus(lcd);
+    begin_write(lcd);
     if (mode == D991_LCD_REFRESH_COMPATIBLE) {
         write_byte_selected(lcd, false, 0xe3u);
     }
 
     for (page = first_page; page <= last_page; ++page) {
         if (mode == D991_LCD_REFRESH_CONTIGUOUS) {
-            result = set_address_selected(lcd, page, x);
-            if (result != D991_LCD_OK) {
-                release_bus(lcd);
-                return result;
-            }
+            set_address_selected(lcd, page, x);
         }
         for (column = x; column < end_column; ++column) {
             if (mode == D991_LCD_REFRESH_COMPATIBLE) {
-                result = set_address_selected(lcd, page, column);
-                if (result != D991_LCD_OK) {
-                    release_bus(lcd);
-                    return result;
-                }
+                set_address_selected(lcd, page, column);
             }
             write_byte_selected(lcd, true,
                 lcd->framebuffer[(size_t)page * D991_LCD_WIDTH + column]);
@@ -558,6 +539,15 @@ d991_lcd_result_t d991_lcd_refresh_region(d991_lcd_t *lcd, uint16_t x,
         write_byte_selected(lcd, false, 0xe3u);
     }
     release_bus(lcd);
+    /* The panel now holds exactly these framebuffer bytes. Keep the dirty
+       cache in step for every transfer, including partial canvas presents
+       from native/VM apps that bypass d991_lcd_refresh_changed; otherwise a
+       later diff believes the panel already shows bytes it never received. */
+    for (page = first_page; page <= last_page; ++page) {
+        size_t offset = (size_t)page * D991_LCD_WIDTH + x;
+        memcpy(lcd->sent_framebuffer + offset, lcd->framebuffer + offset,
+               width);
+    }
     return D991_LCD_OK;
 }
 

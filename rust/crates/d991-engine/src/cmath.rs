@@ -18,7 +18,8 @@ pub const DBL_MIN: f64 = 2.2250738585072014e-308;
 pub const DBL_EPSILON: f64 = f64::EPSILON;
 
 extern "C" {
-    fn snprintf(s: *mut c_char, n: usize, format: *const c_char, ...) -> c_int;
+    pub(crate) fn snprintf(s: *mut c_char, n: usize, format: *const c_char, ...) -> c_int;
+    pub(crate) fn strtod(text: *const c_char, end: *mut *mut c_char) -> f64;
 }
 
 /// 声明 extern "C" 数学函数并提供同名安全包装(c_ 前缀)。
@@ -66,6 +67,7 @@ extern_math! {
     c_fmax = fmax(x: f64, y: f64) -> f64;
     c_fmin = fmin(x: f64, y: f64) -> f64;
     c_copysign = copysign(x: f64, y: f64) -> f64;
+    c_fma = fma(x: f64, y: f64, z: f64) -> f64;
 }
 
 /// snprintf 直通(变参)。
@@ -78,6 +80,12 @@ pub unsafe fn c_snprintf(
     value: f64,
 ) -> i32 {
     snprintf(s, n, format, precision, value)
+}
+
+#[inline]
+pub unsafe fn c_strtod(text: *const c_char) -> f64 {
+    let mut end = core::ptr::null_mut();
+    strtod(text, &mut end)
 }
 
 #[inline]
@@ -130,6 +138,17 @@ pub fn complex_abs_value(value: CalcComplex) -> f64 {
     c_hypot(value.real, value.imag)
 }
 
+/// ClassWiz principal argument range: -π < arg(z) <= π.
+#[inline]
+pub fn complex_argument_radians(value: CalcComplex) -> f64 {
+    let angle = c_atan2(value.imag, value.real);
+    if angle <= -M_PI {
+        M_PI
+    } else {
+        angle
+    }
+}
+
 pub fn complex_div(a: CalcComplex, b: CalcComplex, status: &mut CalcStatus) -> CalcComplex {
     let scale = b.real * b.real + b.imag * b.imag;
     if scale <= DBL_MIN {
@@ -153,7 +172,7 @@ pub fn complex_log_value(z: CalcComplex, status: &mut CalcStatus) -> CalcComplex
         *status = CalcStatus::ErrorDomain;
         return CalcComplex::new(0.0, 0.0);
     }
-    CalcComplex::new(c_log(magnitude), c_atan2(z.imag, z.real))
+    CalcComplex::new(c_log(magnitude), complex_argument_radians(z))
 }
 
 pub fn complex_sqrt_value(z: CalcComplex) -> CalcComplex {
@@ -180,11 +199,17 @@ pub fn complex_pow_value(
 }
 
 pub fn complex_sin_value(z: CalcComplex) -> CalcComplex {
-    CalcComplex::new(c_sin(z.real) * c_cosh(z.imag), c_cos(z.real) * c_sinh(z.imag))
+    CalcComplex::new(
+        c_sin(z.real) * c_cosh(z.imag),
+        c_cos(z.real) * c_sinh(z.imag),
+    )
 }
 
 pub fn complex_cos_value(z: CalcComplex) -> CalcComplex {
-    CalcComplex::new(c_cos(z.real) * c_cosh(z.imag), -c_sin(z.real) * c_sinh(z.imag))
+    CalcComplex::new(
+        c_cos(z.real) * c_cosh(z.imag),
+        -c_sin(z.real) * c_sinh(z.imag),
+    )
 }
 
 pub fn complex_tan_value(z: CalcComplex, status: &mut CalcStatus) -> CalcComplex {
@@ -192,11 +217,17 @@ pub fn complex_tan_value(z: CalcComplex, status: &mut CalcStatus) -> CalcComplex
 }
 
 pub fn complex_sinh_value(z: CalcComplex) -> CalcComplex {
-    CalcComplex::new(c_sinh(z.real) * c_cos(z.imag), c_cosh(z.real) * c_sin(z.imag))
+    CalcComplex::new(
+        c_sinh(z.real) * c_cos(z.imag),
+        c_cosh(z.real) * c_sin(z.imag),
+    )
 }
 
 pub fn complex_cosh_value(z: CalcComplex) -> CalcComplex {
-    CalcComplex::new(c_cosh(z.real) * c_cos(z.imag), c_sinh(z.real) * c_sin(z.imag))
+    CalcComplex::new(
+        c_cosh(z.real) * c_cos(z.imag),
+        c_sinh(z.real) * c_sin(z.imag),
+    )
 }
 
 pub fn complex_tanh_value(z: CalcComplex, status: &mut CalcStatus) -> CalcComplex {

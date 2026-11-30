@@ -10,8 +10,13 @@
 //! 从不向 Rust 展开。
 #![cfg_attr(not(test), no_std)]
 
+pub use d991_control;
+pub use d991_control_doc;
 pub use d991_engine;
+pub use d991_sched;
+pub use d991_ui_nav;
 pub use d991_storage;
+pub use d991_typeset;
 pub use d991_ui;
 pub use d991_vm;
 
@@ -80,13 +85,29 @@ pub struct D991AbiProbe {
     pub off_engine_matrix: u32,
     pub off_engine_matrix_ans: u32,
     pub off_engine_vector: u32,
+    pub off_engine_vector_ans: u32,
     pub off_engine_statistics: u32,
+    pub off_engine_display_settings: u32,
+    pub size_decimal: u32,
+    pub off_engine_decimal_ans: u32,
+    pub off_engine_decimal_variable: u32,
+    pub off_engine_decimal_extra_variable: u32,
+    pub off_engine_decimal_valid_mask: u32,
+    pub off_engine_decimal_vector_ans: u32,
+    pub off_engine_decimal_vector_ans_valid: u32,
+    pub size_decimal_compact: u32,
+    pub off_engine_decimal_vector: u32,
+    pub off_engine_decimal_vector_valid_mask: u32,
+    pub size_display_settings: u32,
     pub size_matrix: u32,
     pub size_vector: u32,
     pub size_statistics: u32,
     pub size_error_info: u32,
     pub off_error_info_position: u32,
     pub size_equation_solution: u32,
+    pub size_engine_capabilities: u32,
+    pub off_engine_capabilities_feature_flags: u32,
+    pub off_engine_capabilities_reserved: u32,
     pub size_storage: u32,
     pub off_storage_backend: u32,
     pub off_storage_allocator: u32,
@@ -94,7 +115,6 @@ pub struct D991AbiProbe {
     pub size_storage_backend: u32,
     pub size_storage_allocator: u32,
     pub size_storage_info: u32,
-    pub size_storage_program_info: u32,
     pub size_basic_ime_state: u32,
     pub size_system_key_state: u32,
     pub off_system_key_suppressed_row: u32,
@@ -110,7 +130,9 @@ pub struct D991AbiProbe {
     pub size_memory_object: u32,
     pub off_memory_object_flags: u32,
     pub off_memory_object_used: u32,
+    pub off_memory_object_owner: u32,
     pub size_memory_stats: u32,
+    pub size_memory_owner_stats: u32,
     pub enum_native_reloc_type: u32,
     pub enum_native_package_status: u32,
     pub size_native_package_reader: u32,
@@ -126,12 +148,40 @@ pub struct D991AbiProbe {
     pub size_native_runtime_config: u32,
     pub size_native_runtime: u32,
     pub off_native_runtime_descriptor_storage: u32,
+    pub size_clib_routh: u32,
+    pub size_clib_mason_result: u32,
+    pub size_clib_mason_path: u32,
+    pub size_clib_root_workspace: u32,
+    pub size_clib_step_response: u32,
+    pub clib_capacity_nodes: u32,
+    pub clib_capacity_edges: u32,
+    pub clib_capacity_paths: u32,
+    pub clib_capacity_loops: u32,
+    pub clib_capacity_terms: u32,
+    pub size_decimal_matrix_v1: u32,
+    pub align_decimal_matrix_v1: u32,
+    pub off_decimal_matrix_v1_value: u32,
+    pub size_keypad: u32,
+    pub size_keypad_bus: u32,
+    pub size_keypad_repeat: u32,
+    pub off_keypad_bus_probe_pressed: u32,
+    pub off_keypad_stable_columns: u32,
+    pub off_keypad_candidate_columns: u32,
+    pub off_keypad_debounce: u32,
+    pub off_keypad_repeat_next_repeat_ms: u32,
+    pub off_keypad_repeat_interval_ms: u32,
+    pub size_flash_storage: u32,
+    pub size_flash_storage_ops: u32,
+    pub off_flash_storage_extension_backend: u32,
+    pub off_flash_storage_extension_available: u32,
+    pub off_flash_storage_pending_generation: u32,
 }
 
 /// 返回 Rust 侧的全部 ABI 布局常量。
 #[no_mangle]
 pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
     use core::mem::{offset_of, size_of};
+    use d991_control as control;
     use d991_engine as engine;
     use d991_storage as storage;
     use d991_ui as ui;
@@ -149,13 +199,41 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
         off_engine_matrix: offset_of!(engine::CalculatorEngine, matrix) as u32,
         off_engine_matrix_ans: offset_of!(engine::CalculatorEngine, matrix_ans) as u32,
         off_engine_vector: offset_of!(engine::CalculatorEngine, vector) as u32,
+        off_engine_vector_ans: offset_of!(engine::CalculatorEngine, vector_ans) as u32,
         off_engine_statistics: offset_of!(engine::CalculatorEngine, statistics) as u32,
+        off_engine_display_settings: offset_of!(engine::CalculatorEngine, display_settings) as u32,
+        size_decimal: size_of::<engine::decimal::Decimal>() as u32,
+        off_engine_decimal_ans: offset_of!(engine::CalculatorEngine, decimal_ans) as u32,
+        off_engine_decimal_variable: offset_of!(engine::CalculatorEngine, decimal_variable) as u32,
+        off_engine_decimal_extra_variable: offset_of!(
+            engine::CalculatorEngine,
+            decimal_extra_variable
+        ) as u32,
+        off_engine_decimal_valid_mask: offset_of!(engine::CalculatorEngine, decimal_valid_mask)
+            as u32,
+        off_engine_decimal_vector_ans: offset_of!(
+            engine::CalculatorEngine, decimal_vector_ans) as u32,
+        off_engine_decimal_vector_ans_valid: offset_of!(
+            engine::CalculatorEngine, decimal_vector_ans_valid) as u32,
+        size_decimal_compact: size_of::<engine::CalcDecimalCompact>() as u32,
+        off_engine_decimal_vector: offset_of!(
+            engine::CalculatorEngine, decimal_vector) as u32,
+        off_engine_decimal_vector_valid_mask: offset_of!(
+            engine::CalculatorEngine, decimal_vector_valid_mask) as u32,
+        size_display_settings: size_of::<engine::CalcDisplaySettings>() as u32,
         size_matrix: size_of::<engine::CalcMatrix>() as u32,
         size_vector: size_of::<engine::CalcVector>() as u32,
         size_statistics: size_of::<engine::CalcStatistics>() as u32,
         size_error_info: size_of::<engine::CalcErrorInfo>() as u32,
         off_error_info_position: offset_of!(engine::CalcErrorInfo, position) as u32,
         size_equation_solution: size_of::<engine::CalcEquationSolution>() as u32,
+        size_engine_capabilities: size_of::<engine::CalcEngineCapabilities>() as u32,
+        off_engine_capabilities_feature_flags: offset_of!(
+            engine::CalcEngineCapabilities,
+            feature_flags
+        ) as u32,
+        off_engine_capabilities_reserved: offset_of!(engine::CalcEngineCapabilities, reserved)
+            as u32,
         size_storage: size_of::<storage::CalculatorStorage>() as u32,
         off_storage_backend: offset_of!(storage::CalculatorStorage, backend) as u32,
         off_storage_allocator: offset_of!(storage::CalculatorStorage, allocator) as u32,
@@ -163,7 +241,6 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
         size_storage_backend: size_of::<storage::CalcStorageBackend>() as u32,
         size_storage_allocator: size_of::<storage::CalcStorageAllocator>() as u32,
         size_storage_info: size_of::<storage::CalcStorageInfo>() as u32,
-        size_storage_program_info: size_of::<storage::CalcStorageProgramInfo>() as u32,
         size_basic_ime_state: size_of::<ui::D991BasicImeState>() as u32,
         size_system_key_state: size_of::<ui::D991SystemKeyState>() as u32,
         off_system_key_suppressed_row: offset_of!(ui::D991SystemKeyState, suppressed_row) as u32,
@@ -179,29 +256,75 @@ pub extern "C" fn d991_ffi_abi_probe() -> D991AbiProbe {
         size_memory_object: size_of::<vm::D991MemoryObject>() as u32,
         off_memory_object_flags: offset_of!(vm::D991MemoryObject, flags) as u32,
         off_memory_object_used: offset_of!(vm::D991MemoryObject, used) as u32,
+        off_memory_object_owner: offset_of!(vm::D991MemoryObject, owner) as u32,
         size_memory_stats: size_of::<vm::D991MemoryStats>() as u32,
+        size_memory_owner_stats: size_of::<vm::D991MemoryOwnerStats>() as u32,
         // native 扩展域(d991_vm::native_package / native_runtime)。
         enum_native_reloc_type: size_of::<vm::native_package::D991NativeRelocationType>() as u32,
         enum_native_package_status: size_of::<vm::native_package::D991NativePackageStatus>() as u32,
         size_native_package_reader: size_of::<vm::native_package::D991NativePackageReader>() as u32,
         size_native_package: size_of::<vm::native_package::D991NativePackage>() as u32,
-        off_native_package_display_name:
-            offset_of!(vm::native_package::D991NativePackage, display_name) as u32,
-        off_native_package_source_path:
-            offset_of!(vm::native_package::D991NativePackage, source_path) as u32,
+        off_native_package_display_name: offset_of!(
+            vm::native_package::D991NativePackage,
+            display_name
+        ) as u32,
+        off_native_package_source_path: offset_of!(
+            vm::native_package::D991NativePackage,
+            source_path
+        ) as u32,
         size_native_image: size_of::<vm::native_package::D991NativeImage>() as u32,
         size_native_input_event: size_of::<vm::native_runtime::D991NativeInputEvent>() as u32,
         size_native_canvas: size_of::<vm::native_runtime::D991NativeCanvas>() as u32,
         size_native_api: size_of::<vm::native_runtime::D991NativeApi>() as u32,
         size_native_descriptor: size_of::<vm::native_runtime::D991NativeDescriptor>() as u32,
-        off_native_descriptor_init:
-            offset_of!(vm::native_runtime::D991NativeDescriptor, init) as u32,
-        size_native_runtime_config:
-            size_of::<vm::native_runtime::D991NativeRuntimeConfig>() as u32,
+        off_native_descriptor_init: offset_of!(vm::native_runtime::D991NativeDescriptor, init)
+            as u32,
+        size_native_runtime_config: size_of::<vm::native_runtime::D991NativeRuntimeConfig>() as u32,
         size_native_runtime: size_of::<vm::native_runtime::D991NativeRuntime>() as u32,
         off_native_runtime_descriptor_storage: offset_of!(
             vm::native_runtime::D991NativeRuntime,
             descriptor_storage
+        ) as u32,
+        // control_lib 域(d991_control;C 契约 driver/control_native/include/control_lib.h)。
+        // 五个容量值同时校验:固件构建(control-trim)与主机构建(默认)各自
+        // 与编译 C 侧时使用的 CLIB_MAX_* 宏一致。
+        size_clib_routh: size_of::<control::ClbRouthResult>() as u32,
+        size_clib_mason_result: size_of::<control::ClbMasonResult>() as u32,
+        size_clib_mason_path: size_of::<control::ClbMasonPath>() as u32,
+        size_clib_root_workspace: size_of::<control::analysis::ClbRootWorkspace>() as u32,
+        size_clib_step_response: size_of::<control::analysis::ClbStepResponse>() as u32,
+        clib_capacity_nodes: control::CLIB_MAX_NODES as u32,
+        clib_capacity_edges: control::CLIB_MAX_EDGES as u32,
+        clib_capacity_paths: control::CLIB_MAX_PATHS as u32,
+        clib_capacity_loops: control::CLIB_MAX_LOOPS as u32,
+        clib_capacity_terms: control::CLIB_MAX_TERMS as u32,
+        size_decimal_matrix_v1: size_of::<engine::CalcDecimalMatrix>() as u32,
+        align_decimal_matrix_v1: core::mem::align_of::<engine::CalcDecimalMatrix>() as u32,
+        off_decimal_matrix_v1_value: offset_of!(engine::CalcDecimalMatrix, value) as u32,
+        // keypad 域(d991_ui::keypad;C 契约 driver/d991_keypad.h)。
+        size_keypad: size_of::<ui::D991Keypad>() as u32,
+        size_keypad_bus: size_of::<ui::D991KeypadBus>() as u32,
+        size_keypad_repeat: size_of::<ui::D991KeypadRepeat>() as u32,
+        off_keypad_bus_probe_pressed: offset_of!(ui::D991KeypadBus, probe_pressed) as u32,
+        off_keypad_stable_columns: offset_of!(ui::D991Keypad, stable_columns) as u32,
+        off_keypad_candidate_columns: offset_of!(ui::D991Keypad, candidate_columns) as u32,
+        off_keypad_debounce: offset_of!(ui::D991Keypad, debounce) as u32,
+        off_keypad_repeat_next_repeat_ms: offset_of!(ui::D991KeypadRepeat, next_repeat_ms) as u32,
+        off_keypad_repeat_interval_ms: offset_of!(ui::D991KeypadRepeat, repeat_interval_ms) as u32,
+        // flash 快照日志后端(d991_storage::flash_storage;C 契约 d991_flash_storage.h)。
+        size_flash_storage: size_of::<storage::flash_storage::D991FlashStorage>() as u32,
+        size_flash_storage_ops: size_of::<storage::flash_storage::D991FlashStorageOps>() as u32,
+        off_flash_storage_extension_backend: offset_of!(
+            storage::flash_storage::D991FlashStorage,
+            extension_backend
+        ) as u32,
+        off_flash_storage_extension_available: offset_of!(
+            storage::flash_storage::D991FlashStorage,
+            extension_available
+        ) as u32,
+        off_flash_storage_pending_generation: offset_of!(
+            storage::flash_storage::D991FlashStorage,
+            pending_generation
         ) as u32,
     }
 }

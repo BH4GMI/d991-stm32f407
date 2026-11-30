@@ -1,0 +1,7 @@
+[package]
+name = "d991-ui-nav"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "d991_ui_nav"

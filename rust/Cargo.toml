@@ -5,6 +5,11 @@ members = [
     "crates/d991-storage",
     "crates/d991-vm",
     "crates/d991-ui",
+    "crates/d991-control",
+    "crates/d991-control-doc",
+    "crates/d991-typeset",
+    "crates/d991-sched",
+"crates/d991-ui-nav",
     "crates/d991-ffi",
 ]
 
@@ -24,3 +29,7 @@ panic = "abort"
 
 [profile.dev]
 overflow-checks = false
+
+# 文案是冷路径，单独按体积优化；控制算法与排版引擎保留原来的 -O3。
+[profile.release.package.d991-control-doc]
+opt-level = "s"

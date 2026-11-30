@@ -12,10 +12,18 @@
  * (32 KiB / 256 B = 128 pages). Bump together with D991_INTERNAL_POOL_SIZE. */
 #define D991_MEMORY_MAX_INTERNAL_PAGES 128u
 #define D991_MEMORY_MAX_EXTERNAL_PAGES 8192u
-#define D991_MEMORY_MAX_OBJECTS 96u /* 96 x 12B 对象表;实测并发对象 <10,
+#define D991_MEMORY_MAX_OBJECTS 96u /* 96 x 16B 对象表;实测并发对象 <10,
                                       * 让出 384B 给并发防护的新增状态 */
 #define D991_MEMORY_HANDLE_INVALID 0u
 #define D991_MEMORY_TRANSFER_MAX 256u
+
+#define D991_MEMORY_OWNER_UNSPECIFIED       0u
+#define D991_MEMORY_OWNER_NUMERIC_JOB       1u
+#define D991_MEMORY_OWNER_STORAGE           2u
+#define D991_MEMORY_OWNER_EXTENSION_RUNTIME 3u
+#define D991_MEMORY_OWNER_EXTENSION_VIEW    4u
+#define D991_MEMORY_OWNER_PROGRAM_API       5u
+#define D991_MEMORY_OWNER_COUNT             6u
 
 enum {
     D991_MEMORY_BACKABLE = 0x01u,
@@ -42,6 +50,7 @@ typedef struct {
     uint8_t flags;
     bool used;
     bool external;
+    uint8_t owner;
 } d991_memory_object_t;
 
 /* 可选的池锁:固件里 Legacy/Native/Storage 三个任务都会调用
@@ -73,11 +82,22 @@ typedef struct {
     uint32_t external_high_water;
 } d991_memory_stats_t;
 
+typedef struct {
+    uint8_t owner;
+    uint8_t reserved[3];
+    uint32_t internal_bytes_used;
+    uint32_t external_bytes_used;
+    uint16_t allocation_count;
+    uint16_t reserved_count;
+} d991_memory_owner_stats_t;
+
 bool d991_memory_pool_init(d991_memory_pool_t *pool, uint8_t *internal_memory,
                            size_t internal_size, d991_psram_t *psram);
 d991_memory_status_t d991_memory_alloc(d991_memory_pool_t *pool, size_t size,
                                        uint32_t flags,
                                        d991_memory_handle_t *handle);
+d991_memory_status_t d991_memory_alloc_owned(d991_memory_pool_t *pool,
+    size_t size, uint32_t flags, uint8_t owner, d991_memory_handle_t *handle);
 d991_memory_status_t d991_memory_free(d991_memory_pool_t *pool,
                                       d991_memory_handle_t handle);
 d991_memory_status_t d991_memory_read(d991_memory_pool_t *pool,
@@ -94,6 +114,10 @@ void *d991_memory_internal_pointer(d991_memory_pool_t *pool,
                                    d991_memory_handle_t handle);
 bool d991_memory_pool_stats(const d991_memory_pool_t *pool,
                             d991_memory_stats_t *stats);
+/* Like aggregate stats, caller must synchronize with concurrent alloc/free. */
+bool d991_memory_pool_owner_stats(const d991_memory_pool_t *pool,
+                                  uint8_t owner,
+                                  d991_memory_owner_stats_t *stats);
 void d991_memory_pool_reset(d991_memory_pool_t *pool);
 void d991_memory_pool_set_lock(d991_memory_pool_t *pool,
                                d991_memory_lock_fn lock_enter,

@@ -7,9 +7,16 @@
 #![cfg_attr(not(test), no_std)]
 
 pub mod algebra;
+pub mod catalog;
+pub mod cw_compat;
+pub mod decimal;
+pub mod decimal_matrix;
+pub mod matrix_expression;
+pub mod matrix_bank;
 pub mod api;
 pub mod cmath;
 pub mod format;
+pub mod exact;
 pub mod linalg;
 pub mod parser;
 pub mod types;

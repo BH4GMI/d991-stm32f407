@@ -1,4 +1,5 @@
 #include "d991_sim_core.h"
+#include "calculator_engine.h"
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -14,6 +15,11 @@
 #ifndef D991_QEMU_ELF_PATH
 #error D991_QEMU_ELF_PATH must name D991_QEMU.elf
 #endif
+#ifdef D991_QEMU_CURRENT_FIRMWARE
+#define D991_QEMU_MACHINE "mps2-an386"
+#else
+#define D991_QEMU_MACHINE "olimex-stm32-h405"
+#endif
 
 #define SERIAL_LINE_CAPACITY 8192u
 #define START_TIMEOUT_MS 8000u
@@ -24,13 +30,24 @@ static bool locks_initialized;
 static bool initialized;
 static bool shutting_down;
 static SOCKET serial_socket = INVALID_SOCKET;
+static uint16_t qmp_port_value;
 static HANDLE reader_thread;
 static HANDLE qemu_process;
 static HANDLE qemu_job;
 static FILE *protocol_log;
 static FILE *frame_log;
 static d991_sim_snapshot_t state;
+static uint8_t pending_frame[D991_LCD_FRAMEBUFFER_SIZE];
 static uint32_t pending_frame_sequence;
+static uint32_t pending_observation_sequence;
+static uint32_t observation_count;
+static d991_sim_observation_t observation;
+static d991_sim_observation_t pending_observation;
+static ULONGLONG last_observation_ms;
+static char last_input[24];
+static char last_fault[320];
+static uint32_t fault_last_press;
+static char live_state_path[MAX_PATH];
 static char base_directory[MAX_PATH];
 static char protocol_log_path[MAX_PATH];
 static char temporary_eeprom_path[MAX_PATH];
@@ -56,6 +73,61 @@ static bool join_path(char *output, size_t capacity, const char *left, const cha
     return length >= 0 && (size_t)length < capacity;
 }
 
+static bool qmp_system_reset(void)
+{
+    SOCKET socket_value;
+    struct sockaddr_in address;
+    char response[2048];
+    size_t used;
+    int received;
+    DWORD started;
+    socket_value = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (socket_value == INVALID_SOCKET) return false;
+    memset(&address, 0, sizeof(address));
+    address.sin_family = AF_INET;
+    address.sin_port = htons(qmp_port_value);
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(socket_value, (struct sockaddr *)&address, sizeof(address)) == SOCKET_ERROR) {
+        closesocket(socket_value);
+        return false;
+    }
+    used = 0u;
+    started = GetTickCount();
+    while (GetTickCount() - started < 1500u && used + 1u < sizeof(response)) {
+        received = recv(socket_value, response + used,
+                        (int)(sizeof(response) - used - 1u), 0);
+        if (received <= 0) break;
+        used += (size_t)received;
+        response[used] = '\0';
+        if (strstr(response, "\"QMP\"") != NULL) break;
+    }
+    bool ok = strstr(response, "\"QMP\"") != NULL;
+    if (ok) {
+        const char *capabilities = "{\"execute\":\"qmp_capabilities\"}\r\n";
+        ok = send(socket_value, capabilities, (int)strlen(capabilities), 0) ==
+             (int)strlen(capabilities);
+    }
+    if (ok) {
+        used = 0u;
+        started = GetTickCount();
+        while (GetTickCount() - started < 1500u && used + 1u < sizeof(response)) {
+            received = recv(socket_value, response + used,
+                            (int)(sizeof(response) - used - 1u), 0);
+            if (received <= 0) break;
+            used += (size_t)received;
+            response[used] = '\0';
+            if (strstr(response, "\"return\"") != NULL) break;
+        }
+        ok = strstr(response, "\"return\"") != NULL;
+    }
+    if (ok) {
+        const char *reset = "{\"execute\":\"system_reset\"}\r\n";
+        ok = send(socket_value, reset, (int)strlen(reset), 0) == (int)strlen(reset);
+    }
+    closesocket(socket_value);
+    return ok;
+}
+
 static bool executable_directory(void)
 {
     DWORD length = GetModuleFileNameA(NULL, base_directory, (DWORD)sizeof(base_directory));
@@ -72,6 +144,31 @@ static bool ensure_directory(const char *path)
     return CreateDirectoryA(path, NULL) != 0 || GetLastError() == ERROR_ALREADY_EXISTS;
 }
 
+#ifdef D991_QEMU_CURRENT_FIRMWARE
+static bool prepare_flash_image(void)
+{
+    char path[MAX_PATH];
+    if (!join_path(path, sizeof(path), base_directory, "calculator-flash.bin")) return false;
+    HANDLE file = CreateFileA(path, GENERIC_WRITE, 0u, NULL, CREATE_NEW,
+                              FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE) {
+        if (GetLastError() != ERROR_FILE_EXISTS) return false;
+        WIN32_FILE_ATTRIBUTE_DATA info;
+        return GetFileAttributesExA(path, GetFileExInfoStandard, &info) &&
+               info.nFileSizeHigh == 0u && info.nFileSizeLow == 32768u;
+    }
+    uint8_t erased[256];
+    memset(erased, 0xff, sizeof(erased));
+    bool ok = true;
+    for (unsigned offset = 0u; offset < 32768u && ok; offset += sizeof(erased)) {
+        DWORD written = 0u;
+        ok = WriteFile(file, erased, sizeof(erased), &written, NULL) && written == sizeof(erased);
+    }
+    if (!CloseHandle(file)) ok = false;
+    if (!ok) DeleteFileA(path);
+    return ok;
+}
+#else
 static bool create_manifest(void)
 {
     char tf_path[MAX_PATH], d991_path[MAX_PATH], programs_path[MAX_PATH];
@@ -146,6 +243,7 @@ static bool prepare_test_eeprom(void)
     temporary_eeprom = true;
     return true;
 }
+#endif
 
 static uint16_t reserve_tcp_port(void)
 {
@@ -175,9 +273,27 @@ static bool connect_serial(uint16_t port)
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     address.sin_port = htons(port);
     while (GetTickCount() - started < START_TIMEOUT_MS) {
+        u_long nonblocking = 1u;
+        bool connected = false;
         serial_socket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
         if (serial_socket != INVALID_SOCKET &&
-            connect(serial_socket, (const struct sockaddr *)&address, sizeof(address)) == 0) {
+            ioctlsocket(serial_socket, FIONBIO, &nonblocking) == 0) {
+            connected = connect(serial_socket, (const struct sockaddr *)&address, sizeof(address)) == 0;
+            if (!connected && WSAGetLastError() == WSAEWOULDBLOCK) {
+                fd_set writable, failed;
+                struct timeval timeout = {0, 50000};
+                FD_ZERO(&writable); FD_SET(serial_socket, &writable);
+                FD_ZERO(&failed); FD_SET(serial_socket, &failed);
+                if (select(0, NULL, &writable, &failed, &timeout) > 0 &&
+                    FD_ISSET(serial_socket, &writable)) {
+                    int error = 0, size = sizeof(error);
+                    connected = getsockopt(serial_socket, SOL_SOCKET, SO_ERROR,
+                        (char *)&error, &size) == 0 && error == 0;
+                }
+            }
+        }
+        nonblocking = 0u;
+        if (connected && ioctlsocket(serial_socket, FIONBIO, &nonblocking) == 0) {
             BOOL no_delay = TRUE;
             (void)setsockopt(serial_socket, IPPROTO_TCP, TCP_NODELAY,
                              (const char *)&no_delay, sizeof(no_delay));
@@ -200,10 +316,22 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
     HANDLE output;
     char logs[MAX_PATH], process_log[MAX_PATH], guest_log[MAX_PATH];
     char command[4096];
-    char extra[256] = "";
+    char extra[MAX_PATH + 160] = "";
     char environment[32];
     const char *trace = "guest_errors";
     int length;
+    const bool timing = GetEnvironmentVariableA("D991_QEMU_REALTIME_CLOCK",
+        environment, sizeof(environment)) == 1u && environment[0] == '1';
+    if (timing) {
+#ifdef D991_QEMU_RATE_PLUGIN_PATH
+        length = snprintf(extra, sizeof(extra), " -plugin \"file=%s\"",
+                          D991_QEMU_RATE_PLUGIN_PATH);
+        if (length < 0 || (size_t)length + 64u >= sizeof(extra)) return false;
+#else
+        fputs("D991 timing mode requires QEMU plugin headers and a simulator rebuild.\n", stderr);
+        return false;
+#endif
+    }
     memset(&startup, 0, sizeof(startup));
     memset(&process, 0, sizeof(process));
     memset(&security, 0, sizeof(security));
@@ -211,6 +339,7 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
     security.bInheritHandle = TRUE;
     if (!join_path(logs, sizeof(logs), base_directory, "logs") || !ensure_directory(logs) ||
         !join_path(process_log, sizeof(process_log), logs, "qemu_process.log") ||
+        !join_path(live_state_path, sizeof(live_state_path), logs, "current_state.json") ||
         !join_path(guest_log, sizeof(guest_log), logs, "qemu_guest.log") ||
         !join_path(protocol_log_path, sizeof(protocol_log_path), logs, "qemu_protocol.log")) return false;
     output = CreateFileA(process_log, GENERIC_WRITE, FILE_SHARE_READ, &security,
@@ -224,7 +353,7 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
                                     &security, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (GetEnvironmentVariableA("D991_QEMU_TRACE", environment, sizeof(environment)) != 0u &&
         strcmp(environment, "full") == 0) trace = "guest_errors,int,cpu_reset";
-    if (GetEnvironmentVariableA("D991_QEMU_DETERMINISTIC", environment, sizeof(environment)) != 0u &&
+    if (!timing && GetEnvironmentVariableA("D991_QEMU_DETERMINISTIC", environment, sizeof(environment)) != 0u &&
         strcmp(environment, "1") == 0) strcat(extra, " -icount shift=0,align=off,sleep=off");
     if (GetEnvironmentVariableA("D991_QEMU_GDB_PORT", environment, sizeof(environment)) != 0u) {
         unsigned long port = strtoul(environment, NULL, 10);
@@ -235,7 +364,7 @@ static bool start_qemu(uint16_t serial_port, uint16_t qmp_port)
         }
     }
     length = snprintf(command, sizeof(command),
-        "\"%s\" -M olimex-stm32-h405 -kernel \"%s\" -display none "
+        "\"%s\" -M " D991_QEMU_MACHINE " -kernel \"%s\" -display none "
         "-serial tcp:127.0.0.1:%u,server=on,wait=on,nodelay=on "
         "-qmp tcp:127.0.0.1:%u,server=on,wait=off -monitor none "
         "-semihosting-config enable=on,target=native "
@@ -339,7 +468,8 @@ static void parse_line(const char *line)
         if (hex != NULL && sscanf(line + 13u, "%lu", &sequence) == 1) {
             ++hex;
             EnterCriticalSection(&state_lock);
-            if (decode_hex(hex, strlen(hex), state.framebuffer, sizeof(state.framebuffer))) {
+            pending_observation_sequence = 0u;
+            if (decode_hex(hex, strlen(hex), pending_frame, sizeof(pending_frame))) {
                 pending_frame_sequence = (uint32_t)sequence;
                 state.connected = true;
             } else {
@@ -358,6 +488,94 @@ static void parse_line(const char *line)
             state.powered_off = off != 0u;
             state.connected = true;
             LeaveCriticalSection(&state_lock);
+        }
+    } else if (strncmp(line, "D991|1|OBS|", 11u) == 0) {
+        unsigned active, truncated;
+        unsigned long menu;
+        if (sscanf(line + 11u, "%lu|%u|%u|%lu", &sequence, &active, &truncated, &menu) == 4) {
+            EnterCriticalSection(&state_lock);
+            if (sequence == pending_frame_sequence) {
+                pending_observation_sequence = (uint32_t)sequence;
+                pending_observation.row_count = 0u;
+                pending_observation.extension_active = active != 0u;
+                pending_observation.truncated = truncated != 0u;
+                pending_observation.menu_index = (uint32_t)menu;
+                pending_observation.control_active = false;
+                pending_observation.control.field_count = 0u;
+            }
+            LeaveCriticalSection(&state_lock);
+        }
+    } else if (strncmp(line, "D991|1|TEXT|", 12u) == 0) {
+        int x, baseline, prefix = 0;
+        unsigned black;
+        const char *fields = line + 12u;
+        if (sscanf(fields, "%lu|%d|%d|%u|%n", &sequence, &x, &baseline,
+                   &black, &prefix) == 4 && prefix > 0) {
+            EnterCriticalSection(&state_lock);
+            if (sequence == pending_observation_sequence && pending_observation.row_count < D991_SIM_TEXT_ROWS) {
+                d991_sim_text_row_t *row = &pending_observation.rows[pending_observation.row_count];
+                const char *encoded = fields + prefix;
+                if (decode_text(encoded, strlen(encoded), row->text, sizeof(row->text))) {
+                    row->x = x;
+                    row->baseline = baseline;
+                    row->black = black != 0u;
+                    ++pending_observation.row_count;
+                } else {
+                    pending_observation.truncated = true;
+                }
+            }
+            LeaveCriticalSection(&state_lock);
+        }
+    } else if (strncmp(line, "D991|1|DIAG|", 12u) == 0) {
+        unsigned long values[12];
+        unsigned long frame, last_press;
+        unsigned native_active, stack_overflow;
+        int parsed = sscanf(line + 12u,
+            "%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%lu|%u|%u|%lu",
+            &frame, &values[0], &values[1], &values[2], &values[3],
+            &values[4], &values[5], &values[6], &values[7], &values[8],
+            &values[9], &values[10], &values[11],
+            &native_active, &stack_overflow, &last_press);
+        if (parsed == 16) {
+            EnterCriticalSection(&state_lock);
+            if (frame == pending_frame_sequence) {
+                state.stack_free_words = (uint32_t)values[0];
+                state.stack_reserved_words = (uint32_t)values[1];
+                state.stack_used_words = (uint32_t)values[2];
+                state.input_queue_depth = (uint32_t)values[3];
+                state.input_queue_dropped = (uint32_t)values[4];
+                state.extension_queue_depth = (uint32_t)values[5];
+                state.matrix_event_count = (uint32_t)values[6];
+                state.matrix_last_event = (uint32_t)values[7];
+                state.matrix_last_press = (uint32_t)last_press;
+                state.pool_internal_used = (uint32_t)values[8];
+                state.pool_internal_high_water = (uint32_t)values[9];
+                state.pool_external_used = (uint32_t)values[10];
+                state.pool_external_high_water = (uint32_t)values[11];
+                state.native_active = native_active != 0u;
+                state.stack_overflow = stack_overflow != 0u;
+            }
+            LeaveCriticalSection(&state_lock);
+        }
+    } else if (strncmp(line, "D991|1|CTRL|", 12u) == 0) {
+        d991_sim_control_state_t *control = &pending_observation.control;
+        if (sscanf(line + 12u, "%lu|%d|%d|%d|%d|%d|%d|%d", &sequence,
+                   &control->mode, &control->class_index, &control->type_index,
+                   &control->type_cursor, &control->field_cursor, &control->doc_top,
+                   &control->doc_count) == 8 && sequence == pending_observation_sequence)
+            pending_observation.control_active = true;
+    } else if (strncmp(line, "D991|1|FIELD|", 13u) == 0) {
+        const char *label = strchr(line + 13u, '|');
+        d991_sim_control_state_t *control = &pending_observation.control;
+        if (label != NULL && sscanf(line + 13u, "%lu", &sequence) == 1 &&
+            sequence == pending_observation_sequence && pending_observation.control_active &&
+            control->field_count < D991_SIM_CONTROL_FIELDS) {
+            ++label;
+            const char *value = strchr(label, '|');
+            d991_sim_control_field_t *field = &control->fields[control->field_count];
+            if (value != NULL && decode_text(label, (size_t)(value - label), field->label, sizeof(field->label)) &&
+                decode_text(value + 1, strlen(value + 1), field->value, sizeof(field->value)))
+                ++control->field_count;
         }
     } else if (strncmp(line, "D991|1|MEM|", 11u) == 0) {
         unsigned long used, peak, capacity, largest_free = 0u, failures = 0u;
@@ -389,9 +607,9 @@ static void parse_line(const char *line)
     } else if (strncmp(line, "D991|1|UI|", 10u) == 0) {
         const char *cursor = line + 10u;
         const char *end;
-        unsigned long ignored;
+        unsigned long frame;
         unsigned screen, app, base, result_valid;
-        if (sscanf(cursor, "%lu|%u|%u|%u|%u|", &ignored, &screen, &app, &base,
+        if (sscanf(cursor, "%lu|%u|%u|%u|%u|", &frame, &screen, &app, &base,
                    &result_valid) == 5) {
             for (unsigned index = 0u; index < 5u; ++index) cursor = next_field(cursor, &end);
             {
@@ -403,15 +621,49 @@ static void parse_line(const char *line)
                                          sizeof(state.result));
                 if (!valid) {
                     strncpy(state.last_error, "invalid UI payload", sizeof(state.last_error) - 1u);
-                } else if (pending_frame_sequence == (uint32_t)ignored) {
-                    state.frame_sequence = (uint32_t)ignored;
+                } else if (pending_frame_sequence == (uint32_t)frame) {
+                    memcpy(state.framebuffer, pending_frame, sizeof(state.framebuffer));
+                    state.screen = screen;
+                    state.app = app;
+                    state.base = base;
+                    state.result_valid = result_valid != 0u;
+                    state.frame_sequence = (uint32_t)frame;
+                    if (pending_observation_sequence == state.frame_sequence) {
+                        pending_observation.screen = state;
+                        observation = pending_observation;
+                        last_observation_ms = GetTickCount64();
+                        ++observation_count;
+                    }
                 }
                 LeaveCriticalSection(&state_lock);
             }
-            (void)screen; (void)app; (void)base; (void)result_valid;
         }
-    } else if (strncmp(line, "D991|1|ERROR|", 13u) == 0 ||
-               strstr(line, "|FATAL|") != NULL) {
+    } else if (strcmp(line, "D991|1|LOG|1|INFO|boot|start|D991_F407_QEMU") == 0) {
+        EnterCriticalSection(&state_lock);
+        ++state.boot_sequence;
+        state.last_error[0] = '\0';
+        last_fault[0] = '\0';
+        fault_last_press = 0u;
+        last_observation_ms = 0u;
+        state.frame_sequence = 0u;
+        pending_frame_sequence = 0u;
+        pending_observation_sequence = 0u;
+        LeaveCriticalSection(&state_lock);
+    } else if (strncmp(line, "D991|1|LOG|", 11u) == 0) {
+        const char *input = strstr(line, "|INFO|fault|last_input|");
+        unsigned long events, press;
+        if (input != NULL && sscanf(input, "|INFO|fault|last_input|matrix_events=%lu,last_press=%lx",
+                                    &events, &press) == 2) {
+            EnterCriticalSection(&state_lock);
+            fault_last_press = (uint32_t)press;
+            LeaveCriticalSection(&state_lock);
+        } else if (strstr(line, "|FATAL|") != NULL) {
+            EnterCriticalSection(&state_lock);
+            (void)snprintf(last_fault, sizeof(last_fault), "%.*s", (int)sizeof(last_fault) - 1, line);
+            LeaveCriticalSection(&state_lock);
+            store_error(line);
+        }
+    } else if (strncmp(line, "D991|1|ERROR|", 13u) == 0) {
         store_error(line);
     }
 }
@@ -459,6 +711,13 @@ bool d991_sim_send_command(const char *command)
     length = snprintf(line, sizeof(line), "D991|1|CMD|%s\n", command);
     if (length < 0 || (size_t)length >= sizeof(line)) return false;
     EnterCriticalSection(&send_lock);
+    if (strncmp(command, "STEP|", 5u) == 0 || strncmp(command, "KEY|", 4u) == 0 ||
+        strncmp(command, "DOWN|", 5u) == 0 || strncmp(command, "UP|", 3u) == 0 ||
+        strncmp(command, "RESET", 5u) == 0) {
+        EnterCriticalSection(&state_lock);
+        (void)snprintf(last_input, sizeof(last_input), "%.*s", (int)sizeof(last_input) - 1, command);
+        LeaveCriticalSection(&state_lock);
+    }
     sent = send(serial_socket, line, length, 0);
     if (protocol_log != NULL) {
         (void)fprintf(protocol_log, "%llu TX %s", (unsigned long long)GetTickCount64(), line);
@@ -484,9 +743,14 @@ bool d991_sim_wait_for_frame(uint32_t after_sequence, uint32_t timeout_ms)
 
 bool d991_sim_init(const char *zpix_bdf_path)
 {
+    (void)zpix_bdf_path;
+    return d991_sim_init_in_directory(NULL);
+}
+
+bool d991_sim_init_in_directory(const char *directory)
+{
     WSADATA winsock;
     uint16_t serial_port, qmp_port;
-    (void)zpix_bdf_path;
     if (initialized) return true;
     if (!locks_initialized) {
         InitializeCriticalSection(&state_lock);
@@ -494,10 +758,28 @@ bool d991_sim_init(const char *zpix_bdf_path)
         locks_initialized = true;
     }
     memset(&state, 0, sizeof(state));
-    if (!executable_directory() || !create_manifest() || !prepare_test_eeprom() ||
+    memset(&observation, 0, sizeof(observation));
+    last_observation_ms = 0u;
+    last_input[0] = '\0';
+    last_fault[0] = '\0';
+    fault_last_press = 0u;
+    observation_count = 0u;
+    if (directory != NULL) {
+        if (strlen(directory) >= sizeof(base_directory)) return false;
+        strcpy(base_directory, directory);
+    } else if (!executable_directory()) {
+        return false;
+    }
+    if (
+#ifdef D991_QEMU_CURRENT_FIRMWARE
+        !prepare_flash_image() ||
+#else
+        !create_manifest() || !prepare_test_eeprom() ||
+#endif
         WSAStartup(MAKEWORD(2, 2), &winsock) != 0) return false;
     serial_port = reserve_tcp_port();
     do { qmp_port = reserve_tcp_port(); } while (qmp_port == serial_port && qmp_port != 0u);
+    qmp_port_value = qmp_port;
     if (serial_port == 0u || qmp_port == 0u || !start_qemu(serial_port, qmp_port) ||
         !connect_serial(serial_port)) {
         d991_sim_shutdown();
@@ -528,23 +810,126 @@ bool d991_sim_init(const char *zpix_bdf_path)
     return true;
 }
 
+bool d991_sim_observe(const char *command, d991_sim_observation_t *out,
+                      uint32_t timeout_ms)
+{
+    if (!initialized || out == NULL) return false;
+    EnterCriticalSection(&state_lock);
+    uint32_t previous = observation_count;
+    LeaveCriticalSection(&state_lock);
+    if (!d991_sim_send_command(command)) return false;
+    DWORD started = GetTickCount();
+    do {
+        EnterCriticalSection(&state_lock);
+        bool ready = observation_count != previous;
+        bool failed = !state.connected || state.last_error[0] != '\0';
+        if (ready) {
+            *out = observation;
+            memcpy(out->last_input, last_input, sizeof(out->last_input));
+        }
+        LeaveCriticalSection(&state_lock);
+        if (ready) return true;
+        if (failed) return false;
+        Sleep(1u);
+    } while (GetTickCount() - started < timeout_ms);
+    return false;
+}
+
+bool d991_sim_wait_for_boot(uint32_t after_boot, uint32_t timeout_ms)
+{
+    if (!initialized) return false;
+    DWORD started = GetTickCount();
+    do {
+        EnterCriticalSection(&state_lock);
+        bool ready = state.connected && state.boot_sequence != after_boot &&
+                     state.frame_sequence != 0u;
+        LeaveCriticalSection(&state_lock);
+        if (ready) return true;
+        Sleep(1u);
+    } while (GetTickCount() - started < timeout_ms);
+    return false;
+}
+
+
+
 void d991_sim_press(uint8_t row, uint8_t column)
 {
     char command[32];
     if (row > 8u || column > 5u) return;
-    (void)snprintf(command, sizeof(command), "KEY|%u|%u", row, column);
+    (void)snprintf(command, sizeof(command), "STEP|%u|%u", row, column);
     (void)d991_sim_send_command(command);
 }
 
+bool d991_sim_read_observation(d991_sim_observation_t *out)
+{
+    bool connected;
+    if (out == NULL || !locks_initialized) return false;
+    EnterCriticalSection(&state_lock);
+    *out = observation;
+    out->screen.connected = state.connected && initialized;
+    out->age_ms = last_observation_ms == 0u ? 0u : GetTickCount64() - last_observation_ms;
+    memcpy(out->last_input, last_input, sizeof(out->last_input));
+    memcpy(out->fault, last_fault, sizeof(out->fault));
+    out->fault_last_matrix_press = fault_last_press;
+    memcpy(out->screen.last_error, state.last_error, sizeof(out->screen.last_error));
+    connected = out->screen.connected && last_observation_ms != 0u;
+    LeaveCriticalSection(&state_lock);
+    return connected;
+}
+
+const char *d991_sim_live_state_path(void)
+{
+    return live_state_path;
+}
+
+bool d991_sim_write_live_state(void)
+{
+    char temporary[MAX_PATH];
+    int length = snprintf(temporary, sizeof(temporary), "%s.%lu.tmp",
+                          live_state_path, (unsigned long)GetCurrentProcessId());
+    if (live_state_path[0] == '\0' || length < 0 || (size_t)length >= sizeof(temporary))
+        return false;
+    d991_sim_observation_t sample = {0};
+    (void)d991_sim_read_observation(&sample);
+    FILE *stream = fopen(temporary, "wb");
+    if (stream == NULL) return false;
+    d991_sim_write_json(stream, &sample, NULL, 0u, NULL);
+    bool ok = !ferror(stream);
+    ok = fclose(stream) == 0 && ok;
+    if (ok && MoveFileExA(temporary, live_state_path, MOVEFILE_REPLACE_EXISTING)) return true;
+    (void)DeleteFileA(temporary);
+    return false;
+}
+
 void d991_sim_hard_reset(void)
+{
+    d991_sim_reset();
+}
+
+void d991_sim_reset(void)
 {
     EnterCriticalSection(&state_lock);
     state.frame_sequence = 0u;
     pending_frame_sequence = 0u;
     state.expression[0] = '\0';
     state.result[0] = '\0';
+    (void)snprintf(last_input, sizeof(last_input), "%s", "ON");
     LeaveCriticalSection(&state_lock);
-    (void)d991_sim_send_command("RESET");
+    if (protocol_log != NULL) {
+        (void)fprintf(protocol_log, "%llu HOST KEY %s\n",
+                      (unsigned long long)GetTickCount64(), "ON");
+        (void)fflush(protocol_log);
+    }
+    if (!qmp_system_reset())
+        (void)d991_sim_send_command("RESET");
+}
+
+void d991_sim_hold_direction(uint8_t row, uint8_t column, bool pressed)
+{
+    char command[32];
+    (void)snprintf(command, sizeof(command), "%s|%u|%u", pressed ? "DOWN" : "UP", row, column);
+    (void)d991_sim_send_command(command);
+    if (!pressed) (void)d991_sim_send_command("OBSERVE");
 }
 
 void d991_sim_set_cursor_visible(bool visible)

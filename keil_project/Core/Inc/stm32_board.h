@@ -1,12 +1,9 @@
 #ifndef STM32_BOARD_H
 #define STM32_BOARD_H
 
-#include "calculator_storage_24cxx.h"
-#include "d991_extension_service.h"
 #include "d991_keypad.h"
 #include "d991_lcd.h"
 #include "d991_psram.h"
-#include "d991_sd_spi.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -21,9 +18,11 @@
  *   LCD data/control : PD0-PD7 + PE0-PE4 via level shifters (PE5/PE6/PE7)
  *   Keypad rows      : PB0-PB2, PB5-PB10
  *   Keypad columns   : PC0-PC5
- *   User storage     : TF-backed Data/STORAGE.BIN (no external EEPROM)
- *   TF/microSD       : SPI2 on PB12-PB15
- *   Extension/GC433  : PA4=CE, PA5=MRST, PA6=I/O, PC6/PC7=USART6
+ *   User storage     : internal Flash sectors 1/2 (calculator state only)
+ *
+ * There is no TF card and no external EEPROM: the SPI2/SD, 24Cxx and GC433
+ * extension backend formerly exposed here have been removed. Extensions are
+ * ROM-resident built-in apps only.
  *
  * No PSRAM is fitted on this board; stm32_board_psram_bus() reports an
  * unavailable bus and the application falls back to the internal SRAM pool.
@@ -31,8 +30,10 @@
 
 #define STM32_BOARD_BOOT_MHZ 160u
 #define STM32_BOARD_BASE_MHZ 100u
+#define STM32_BOARD_QUIET_CORE_MHZ 4u
 
 void stm32_board_init(void);
+/* These two functions use the Cortex/AHB clock (HCLK) in MHz. */
 bool stm32_board_set_sysclk(uint32_t mhz);
 uint32_t stm32_board_sysclk_mhz(void);
 void stm32_board_delay_ms(uint32_t milliseconds);
@@ -42,20 +43,11 @@ void stm32_board_idle(void);
 
 void stm32_board_lcd_bus(d991_lcd_bus_t *bus);
 void stm32_board_keypad_bus(d991_keypad_bus_t *bus);
-void stm32_board_eeprom(calculator_24cxx_t *eeprom);
-void stm32_board_sd_bus(d991_sd_spi_bus_t *bus);
-bool stm32_board_sd_reinit(void);
-void stm32_board_sd_release(void);
 void stm32_board_psram_bus(d991_psram_bus_t *bus);
 void stm32_board_psram_release(void);
-void stm32_board_extension_backend(d991_extension_backend_t *backend);
-bool stm32_board_uart_configure(uint32_t baudrate);
-bool stm32_board_uart_write(uint8_t value);
-bool stm32_board_uart_read(uint8_t *value);
-void stm32_board_uart_close(void);
 void stm32_board_system_reset(void);
 
-/* No peripheral power switch exists on this board; standby only stops MCU. */
-void stm32_board_enter_standby(void);
+/* Isolate the LCD and enter the deepest off state allowed by option bytes. */
+_Noreturn void stm32_board_enter_standby(void);
 
 #endif

@@ -1,0 +1,11 @@
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env D991_QEMU_REALTIME_CLOCK=1 "${CORE_TEST}"
+    RESULT_VARIABLE status)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "Timing-mode calculator session failed: ${status}")
+endif()
+file(READ "${LOG}" log)
+foreach(rate IN ITEMS 4 100 160)
+    if(NOT log MATCHES "D991 timing: ${rate} MHz instruction budget active")
+        message(FATAL_ERROR "The timing plugin did not observe the ${rate} MHz scene")
+    endif()
+endforeach()

@@ -7,6 +7,7 @@
 extern "C" {
 #endif
 
+/* Legacy VM entry points backed by the shared document POWER component. */
 bool calculator_ui_math_power_measure(
     const char *base, const char *exponent,
     const calculator_ui_font_provider_t *font,

@@ -2,34 +2,19 @@
 
 #include <stddef.h>
 
-#define POWER_RISE 3u
-#define SCRIPT_HEIGHT 5u
-#define SCRIPT_ADVANCE 4u
-
-static const uint8_t script_digits[10][SCRIPT_HEIGHT] = {
-    {0x7u, 0x5u, 0x5u, 0x5u, 0x7u},
-    {0x2u, 0x6u, 0x2u, 0x2u, 0x7u},
-    {0x7u, 0x1u, 0x7u, 0x4u, 0x7u},
-    {0x7u, 0x1u, 0x7u, 0x1u, 0x7u},
-    {0x5u, 0x5u, 0x7u, 0x1u, 0x1u},
-    {0x7u, 0x4u, 0x7u, 0x1u, 0x7u},
-    {0x7u, 0x4u, 0x7u, 0x5u, 0x7u},
-    {0x7u, 0x1u, 0x2u, 0x2u, 0x2u},
-    {0x7u, 0x5u, 0x7u, 0x5u, 0x7u},
-    {0x7u, 0x5u, 0x7u, 0x1u, 0x7u}
-};
-
-static bool script_width(const char *text, uint16_t *width)
+/* Keep the VM CANVAS_POWER entry points; delegate layout and pixels to the
+ * same document component used by the calculator. No private digit face. */
+static bool power_document(calculator_ui_layout_node_t nodes[3],
+    const char *base, const char *exponent,
+    const calculator_ui_font_provider_t *font, calculator_ui_text_font_t text_font)
 {
-    uint16_t count = 0u;
-    if (text == NULL || width == NULL || text[0] == '\0') return false;
-    while (*text != '\0') {
-        if ((*text < '0' || *text > '9') && *text != '-') return false;
-        ++count;
-        ++text;
-    }
-    *width = (uint16_t)(count * SCRIPT_ADVANCE - 1u);
-    return true;
+    calculator_ui_text_metrics_t base_metrics;
+    nodes[0] = (calculator_ui_layout_node_t){.type=CALCULATOR_UI_LAYOUT_TEXT, .text=base};
+    nodes[1] = (calculator_ui_layout_node_t){.type=CALCULATOR_UI_LAYOUT_TEXT, .text=exponent};
+    nodes[2] = (calculator_ui_layout_node_t){.type=CALCULATOR_UI_LAYOUT_POWER,
+        .first=&nodes[0], .second=&nodes[1]};
+    return calculator_ui_layout_is_numeric_script(&nodes[1]) &&
+        calculator_ui_text_measure(base, font, text_font, false, &base_metrics);
 }
 
 bool calculator_ui_math_power_measure(
@@ -38,14 +23,9 @@ bool calculator_ui_math_power_measure(
     calculator_ui_text_font_t text_font,
     calculator_ui_document_metrics_t *metrics)
 {
-    calculator_ui_text_metrics_t base_metrics;
-    uint16_t exponent_width;
-    if (metrics == NULL ||
-        !calculator_ui_text_measure(base, font, text_font, false, &base_metrics) ||
-        !script_width(exponent, &exponent_width)) return false;
-    metrics->width = (uint16_t)(base_metrics.advance + exponent_width);
-    metrics->height = (uint8_t)(base_metrics.height + POWER_RISE);
-    return true;
+    calculator_ui_layout_node_t nodes[3];
+    return metrics != NULL && power_document(nodes, base, exponent, font, text_font) &&
+        calculator_ui_document_measure(&nodes[2], font, text_font, metrics);
 }
 
 void calculator_ui_math_power_draw(
@@ -54,33 +34,8 @@ void calculator_ui_math_power_draw(
     const calculator_ui_font_provider_t *font,
     calculator_ui_text_font_t text_font, bool foreground_black)
 {
-    calculator_ui_text_metrics_t base_metrics;
-    uint16_t exponent_width;
-    int16_t script_x;
-    int16_t script_top;
-    if (lcd == NULL ||
-        !calculator_ui_text_measure(base, font, text_font, false, &base_metrics) ||
-        !script_width(exponent, &exponent_width)) return;
-    (void)exponent_width;
-    calculator_ui_text_draw(lcd, x, lower_left_y, base, font, text_font,
-                            false, foreground_black, false);
-    script_x = (int16_t)(x + base_metrics.advance);
-    script_top = (int16_t)(lower_left_y - base_metrics.height - POWER_RISE + 1u);
-    while (exponent != NULL && *exponent != '\0') {
-        uint8_t row;
-        for (row = 0u; row < SCRIPT_HEIGHT; ++row) {
-            uint8_t bits = *exponent == '-' ? (row == 2u ? 0x7u : 0u) :
-                           script_digits[(uint8_t)(*exponent - '0')][row];
-            uint8_t column;
-            for (column = 0u; column < 3u; ++column) {
-                if ((bits & (uint8_t)(1u << (2u - column))) != 0u) {
-                    (void)d991_lcd_set_graphics_pixel(
-                        lcd, (uint16_t)(script_x + column),
-                        (uint8_t)(script_top + row), foreground_black);
-                }
-            }
-        }
-        script_x = (int16_t)(script_x + SCRIPT_ADVANCE);
-        ++exponent;
-    }
+    calculator_ui_layout_node_t nodes[3];
+    if (lcd != NULL && power_document(nodes, base, exponent, font, text_font))
+        calculator_ui_document_draw(lcd, x, lower_left_y, &nodes[2], font,
+                                    text_font, foreground_black);
 }

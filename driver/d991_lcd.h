@@ -76,6 +76,8 @@ typedef struct {
 d991_lcd_result_t d991_lcd_create(d991_lcd_t *lcd, const d991_lcd_bus_t *bus);
 d991_lcd_result_t d991_lcd_hardware_reset(d991_lcd_t *lcd);
 d991_lcd_result_t d991_lcd_init(d991_lcd_t *lcd);
+/* Upload the caller's prepared framebuffer before enabling display. */
+d991_lcd_result_t d991_lcd_init_at_contrast(d991_lcd_t *lcd, uint8_t contrast);
 
 d991_lcd_result_t d991_lcd_write_commands(d991_lcd_t *lcd, const uint8_t *commands, size_t count);
 d991_lcd_result_t d991_lcd_write_data(d991_lcd_t *lcd, const uint8_t *data, size_t count);
@@ -97,10 +99,15 @@ void d991_lcd_blit_1bpp(d991_lcd_t *lcd, int16_t x, int16_t y,
                         bool transparent, bool foreground_black);
 
 d991_lcd_result_t d991_lcd_refresh(d991_lcd_t *lcd, d991_lcd_refresh_mode_t mode);
+/* Per-page dirty columns, coalescing identical adjacent ranges. Unchanged
+   pages produce no bus writes; invalidated cache forces a complete refresh. */
 d991_lcd_result_t d991_lcd_refresh_changed(d991_lcd_t *lcd,
                                            d991_lcd_refresh_mode_t mode);
 d991_lcd_result_t d991_lcd_refresh_compatible(d991_lcd_t *lcd);
 d991_lcd_result_t d991_lcd_refresh_contiguous(d991_lcd_t *lcd);
+/* Sends one framebuffer rectangle; on success the matching bytes of
+   sent_framebuffer are updated, so later differential refreshes never assume
+   the panel already has content that only this direct transfer delivered. */
 d991_lcd_result_t d991_lcd_refresh_region(d991_lcd_t *lcd, uint16_t x,
                                            uint8_t y, uint16_t width,
                                            uint8_t height,

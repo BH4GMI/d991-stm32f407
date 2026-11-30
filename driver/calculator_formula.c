@@ -178,6 +178,7 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
     if (isalpha((unsigned char)current) || current == '_') {
         uint16_t name_end;
         calculator_ui_layout_node_t *name_node;
+        if ((uint16_t)(parser->length-start) >= 5u && memcmp(parser->source+start,"d/dx(",5u) == 0) parser->position=(uint16_t)(start+4u);
         while (parser->position < parser->length &&
                (isalnum((unsigned char)parser->source[parser->position]) ||
                 parser->source[parser->position] == '_')) {
@@ -219,9 +220,29 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
                 closed = true;
             }
             --parser->depth;
+            if (name_equal(parser, start, name_end, "exp")) {
+                calculator_ui_layout_node_t *base = literal(
+                    parser, "e", start, name_end);
+                return compound(parser, CALCULATOR_UI_LAYOUT_POWER,
+                                base, first, start, open, parser->position);
+            }
             if (name_equal(parser, start, name_end, "sqrt")) {
                 return compound(parser, CALCULATOR_UI_LAYOUT_ROOT, first, NULL,
                                 start, open, parser->position);
+            }
+            if (name_equal(parser,start,name_end,"const") && first != NULL &&
+                first->type == CALCULATOR_UI_LAYOUT_TEXT) {
+                static const char *const symbols[47] = {
+                    "h","hbar","c","epsilon0","mu0","Z0","G","lP","tP",
+                    "muN","muB","e","Phi0","G0","KJ","RK","mp","mn","me","m_mu",
+                    "a0","alpha","re","lambdaC","gamma_p","lambdaCp","lambdaCn","Rinf",
+                    "mu_p","mu_e","mu_n","mu_mu","m_tau","mu","F","NA","k","Vm","R",
+                    "c1","c2","sigma","gn","atm","RK-90","KJ-90","t"
+                };
+                unsigned index = 0u;
+                const char *number = first->text;
+                while (*number >= '0' && *number <= '9' && index < 100u) index = index*10u+(unsigned)(*number++-'0');
+                if (*number == '\0' && index >= 1u && index <= 47u) return literal(parser,symbols[index-1u],start,parser->position);
             }
             if (name_equal(parser, start, name_end, "cbrt")) {
                 calculator_ui_layout_node_t *index = literal(parser, "3", start, name_end);
@@ -232,6 +253,14 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
                 return compound(parser, CALCULATOR_UI_LAYOUT_ROOT, second, first,
                                 start, open, parser->position);
             }
+            if (name_equal(parser, start, name_end, "logbase") && second != NULL) {
+                calculator_ui_layout_node_t *label = literal(parser, "log", start, name_end);
+                calculator_ui_layout_node_t *base = compound(parser, CALCULATOR_UI_LAYOUT_SUBSCRIPT,
+                    label, first, start, open, calculator_formula_node(first)->source_end);
+                calculator_ui_layout_node_t *argument = compound(parser, CALCULATOR_UI_LAYOUT_PARENTHESES,
+                    second, NULL, calculator_formula_node(second)->source_start, open, parser->position);
+                return row(parser, base, argument);
+            }
             if (name_equal(parser, start, name_end, "int") &&
                 second != NULL && third != NULL) {
                 calculator_ui_layout_node_t *integral = compound(
@@ -239,6 +268,22 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
                     start, open, parser->position);
                 if (integral != NULL) integral->third = third;
                 return integral;
+            }
+            if ((name_equal(parser,start,name_end,"sum") || name_equal(parser,start,name_end,"prod")) && second != NULL && third != NULL) {
+                calculator_ui_layout_node_t *sum=compound(parser,name_equal(parser,start,name_end,"sum") ? CALCULATOR_UI_LAYOUT_SUM : CALCULATOR_UI_LAYOUT_PRODUCT,
+                    first,second,start,open,parser->position);
+                if (sum != NULL) sum->third=third;
+                return sum;
+            }
+            if (name_equal(parser,start,name_end,"d/dx") && second != NULL) return compound(parser,CALCULATOR_UI_LAYOUT_DERIVATIVE,first,second,start,open,parser->position);
+            if (name_equal(parser,start,name_end,"dms") && second != NULL && third != NULL) {
+                uint16_t degrees_end=calculator_formula_node(first)->source_end;
+                uint16_t minutes_end=calculator_formula_node(second)->source_end;
+                uint16_t seconds_end=calculator_formula_node(third)->source_end;
+                calculator_ui_layout_node_t *degrees=literal(parser,"°",degrees_end,degrees_end);
+                calculator_ui_layout_node_t *minutes=literal(parser,"'",minutes_end,minutes_end);
+                calculator_ui_layout_node_t *seconds=literal(parser,"\"",seconds_end,parser->position);
+                return row(parser,row(parser,row(parser,first,degrees),row(parser,second,minutes)),row(parser,third,seconds));
             }
             name_node = text_range(parser, start, name_end);
             if (!closed && second == NULL && first != NULL &&
@@ -257,6 +302,7 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
             parentheses->separator = open;
             return row(parser, name_node, &parentheses->layout);
         }
+        if (name_equal(parser, start, name_end, "pi")) return literal(parser, "\xcf\x80", start, name_end);
         return text_range(parser, start, name_end);
     }
     if ((unsigned char)current >= 0x80u) {
@@ -270,6 +316,35 @@ static calculator_ui_layout_node_t *parse_primary(formula_parser_t *parser)
                (isdigit((unsigned char)parser->source[parser->position]) ||
                 parser->source[parser->position] == '.')) {
             ++parser->position;
+        }
+        if (parser->position < parser->length &&
+            (parser->source[parser->position] == 'e' || parser->source[parser->position] == 'E')) {
+            uint16_t marker = parser->position;
+            uint16_t exponent_start = (uint16_t)(marker + 1u);
+            uint16_t lookahead = exponent_start;
+            while (lookahead < parser->length &&
+                   (parser->source[lookahead] == '+' || parser->source[lookahead] == '-')) {
+                ++lookahead;
+                break;
+            }
+            if (lookahead < parser->length &&
+                isdigit((unsigned char)parser->source[lookahead])) {
+                calculator_ui_layout_node_t *mantissa = text_range(parser, start, marker);
+                calculator_ui_layout_node_t *ten;
+                calculator_ui_layout_node_t *exponent;
+                calculator_ui_layout_node_t *power;
+                ++parser->position;
+                exponent_start = parser->position;
+                if (parser->position < parser->length && parser->source[parser->position] == '+') {
+                    ++parser->position;
+                    exponent_start = parser->position;
+                } else if (parser->position < parser->length && parser->source[parser->position] == '-') ++parser->position;
+                while (parser->position < parser->length && isdigit((unsigned char)parser->source[parser->position])) ++parser->position;
+                ten = literal(parser, "10", marker, (uint16_t)(marker + 1u));
+                exponent = text_range(parser, exponent_start, parser->position);
+                power = compound(parser, CALCULATOR_UI_LAYOUT_POWER, ten, exponent, marker, exponent_start, parser->position);
+                return row(parser, row(parser, mantissa, literal(parser, "\xc3\x97", marker, (uint16_t)(marker + 1u))), power);
+            }
         }
         return text_range(parser, start, parser->position);
     }
@@ -290,7 +365,21 @@ static calculator_ui_layout_node_t *parse_power(formula_parser_t *parser)
     calculator_ui_layout_node_t *base = parse_primary(parser);
     if (parser->position < parser->length && parser->source[parser->position] == '^') {
         uint16_t separator = parser->position++;
+        uint16_t sign_start = parser->position;
+        bool signed_exponent = sign_start < parser->length &&
+            (parser->source[sign_start] == '-' || parser->source[sign_start] == '+');
+        if (signed_exponent) ++parser->position;
         calculator_ui_layout_node_t *exponent = parse_power(parser);
+        if (signed_exponent && exponent != NULL) {
+            if (exponent->type == CALCULATOR_UI_LAYOUT_TEXT &&
+                isdigit((unsigned char)exponent->text[0])) {
+                exponent = text_range(parser, sign_start, parser->position);
+            } else {
+                calculator_ui_layout_node_t *sign =
+                    text_range(parser, sign_start, (uint16_t)(sign_start + 1u));
+                exponent = row(parser, sign, exponent);
+            }
+        }
         calculator_ui_layout_node_t *display_exponent = exponent;
         const calculator_formula_node_t *base_node = calculator_formula_node(base);
         const calculator_formula_node_t *exponent_node = calculator_formula_node(exponent);
@@ -316,7 +405,27 @@ static calculator_ui_layout_node_t *parse_product(formula_parser_t *parser)
     calculator_ui_layout_node_t *left = parse_power(parser);
     while (parser->position < parser->length) {
         char operation = parser->source[parser->position];
-        if (operation == '*' || operation == '/') {
+        /* nPr/nCr：fx-991CN CW II 渲染为粗体单字母 P/C 二元运算符（5nPr3 → 5P3），
+           不再按字母词渲染成 "nPr"/"nCr" 全文。 */
+        if (parser->position + 3u <= parser->length &&
+            parser->source[parser->position] == 'n' &&
+            parser->source[parser->position + 2u] == 'r' &&
+            (parser->source[parser->position + 1u] == 'P' ||
+             parser->source[parser->position + 1u] == 'C') &&
+            (parser->position + 3u == parser->length ||
+             !isalpha((unsigned char)parser->source[parser->position + 3u]))) {
+            bool permutation = parser->source[parser->position + 1u] == 'P';
+            uint16_t separator = parser->position;
+            parser->position = (uint16_t)(parser->position + 3u);
+            calculator_ui_layout_node_t *right = parse_power(parser);
+            calculator_ui_layout_node_t *op = literal(parser,
+                permutation ? "\xf0\x9d\x90\x8f" : "\xf0\x9d\x90\x8c",
+                separator, (uint16_t)(separator + 3u));
+            left = row(parser, row(parser, left, op), right);
+            continue;
+        }
+        if (operation == '*' || operation == '/' ||
+            (operation == 'R' && parser->position+1u < parser->length && !isalpha((unsigned char)parser->source[parser->position+1u]))) {
             uint16_t separator = parser->position++;
             calculator_ui_layout_node_t *right = parse_power(parser);
             const calculator_formula_node_t *a = calculator_formula_node(left);
@@ -340,7 +449,7 @@ static calculator_ui_layout_node_t *parse_product(formula_parser_t *parser)
                 }
             } else {
                 calculator_ui_layout_node_t *multiply =
-                    literal(parser, "\xc3\x97", separator, (uint16_t)(separator + 1u));
+                    literal(parser, operation == 'R' ? "\xc3\xb7R" : "\xc3\x97", separator, (uint16_t)(separator + 1u));
                 left = row(parser, row(parser, left, multiply), right);
             }
         } else if (primary_starts(operation)) {
@@ -358,7 +467,9 @@ static calculator_ui_layout_node_t *parse_sum(formula_parser_t *parser)
     if (parser->position < parser->length &&
         (parser->source[parser->position] == '+' || parser->source[parser->position] == '-')) {
         uint16_t sign = parser->position++;
-        left = row(parser, text_range(parser, sign, parser->position), parse_product(parser));
+        calculator_ui_layout_node_t *prefix = text_range(parser, sign, parser->position);
+        calculator_ui_layout_node_t *term = parse_product(parser);
+        left = row(parser, prefix, term);
     } else {
         left = parse_product(parser);
     }
@@ -406,7 +517,10 @@ bool calculator_formula_parse(calculator_formula_t *formula, const char *source)
     parser.failed = false;
     root = parse_expression(&parser);
     while (!parser.failed && parser.position < parser.length) {
-        uint16_t start = parser.position++;
+        uint16_t start = parser.position;
+        parser.position = (uint16_t)(parser.position + utf8_length(
+            parser.source + parser.position,
+            (uint16_t)(parser.length - parser.position)));
         root = row(&parser, root, text_range(&parser, start, parser.position));
     }
     (void)root;

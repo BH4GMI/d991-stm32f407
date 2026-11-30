@@ -7,10 +7,9 @@
 extern "C" {
 #endif
 
-/* Small ASCII glyphs for script positions (superscript exponents and other
-   compact areas): 6x10 alphanumeric pixel font, 10-row cell, digit/cap top
-   line on row 0, baseline on row 9, advance 7.  Rows are right-aligned
-   MSB-first.  Covers 0-9, A-Z, a-z and a hand-drawn '-'. */
+/* Shared bitmap shape for symbols and the Fusion Pixel ASCII provider.
+   ASCII is stored only in calculator_ui_latin_font.c: width 5, cell height
+   10, advance 6. Rows are right-aligned; digits retain the D991 5x8 outline. */
 typedef struct {
     uint8_t width;
     uint8_t height;

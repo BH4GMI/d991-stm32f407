@@ -1,100 +1,36 @@
+#!/usr/bin/env python3
+"""Regenerate ``driver/calculator_ui_zh_font.c`` with zero manual statistics.
+
+Closed loop
+-----------
+    python tools/generate_zh_font.py [--vwf PATH]
+
+1. Scan every firmware-visible source file for Chinese / CJK-punctuation /
+   fullwidth characters (``zh_font_common.scan_characters``).
+2. Parse the *current* ``calculator_ui_zh_font.c`` so the 280 already-shipped
+   glyphs keep their exact bitmaps -- on-screen style is preserved.
+3. Exclude characters already supplied by the shared mathematical face.
+   For any remaining character missing from the current file, pull its
+   12x12 bitmap deterministically from the local Vonwaon Bitmap 12px VWF font
+   (``--vwf``, defaults to the offline copy on disk).
+4. Rewrite the C source + header in the existing format.
+
+After this runs, ``tools/check_zh_font_coverage.py`` (the CTest) passes with no
+missing glyphs. Re-run it whenever a new Chinese string is added to the
+firmware and the font is regenerated automatically -- no one counts characters
+by hand any more.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
 from pathlib import Path
-import re
 
-from PIL import Image, ImageDraw, ImageFont
-
-
-ROOT = Path(__file__).resolve().parents[1]
-FONT_CANDIDATES = (
-    ROOT / "third_party" / "fonts" / "fusion_pixel_12" / "Cubic_11.ttf",
-    Path(r"C:\Windows\Fonts\Noto Sans SC Medium (TrueType).otf"),
-    Path(r"C:\Windows\Fonts\NotoSansSC-VF.ttf"),
-    Path(r"C:\Windows\Fonts\msyh.ttc"),
-)
-FONT = next((path for path in FONT_CANDIDATES if path.exists()), None)
-OUTPUT = ROOT / "driver"
-GT21_REFERENCE = (ROOT / "tmp" / "lkdGui_gt21" / "Demo" / "program" /
-                  "User" / "MyGui" / "port" / "fontDriver" /
-                  "GB2312_12_12.c")
-CHARACTERS = "计算复数进制矩阵向量统计分布电子表格函数方程不等式比例输入输出角度单位显示格式工程程序符号分数结果数字分隔对比度自动关机数学线性标准固定科学带假开闭错误已满达到为空此处无选项变量设置弧梯普通内存清除储管理正常未安装据有扩展全部返回再次按确认操作完成未知数式×÷°"
+import zh_font_common as common
 
 
-GLYPH_SIZE = 12
-
-
-def collect_source_characters() -> str:
-    """Include every Chinese character used by firmware-visible strings."""
-    characters = []
-    roots = (ROOT / "driver", ROOT / "keil_project" / "Core" / "Src",
-             ROOT / "pc_simulator" / "qemu" / "firmware")
-    for root in roots:
-        for path in root.glob("*.c"):
-            source = path.read_text(encoding="utf-8", errors="ignore")
-            characters.extend(character for character in source
-                              if "\u4e00" <= character <= "\u9fff")
-    return "".join(characters)
-
-
-CHARACTERS = "".join(dict.fromkeys(CHARACTERS + collect_source_characters()))
-
-
-def load_gt21_reference() -> dict[int, list[int]]:
-    """Read the vendor 12x12 reference table when it is available.
-
-    The reference table is used only at generation time. The generated
-    firmware source contains the small UI subset, never the complete ROM.
-    """
-    if not GT21_REFERENCE.exists():
-        return {}
-    source = GT21_REFERENCE.read_text(encoding="utf-8", errors="ignore")
-    comments = list(re.finditer(r"/\*\s*0x([0-9A-Fa-f]{4})\s*\[", source))
-    entries: dict[int, list[int]] = {}
-    for index, comment in enumerate(comments):
-        end = comments[index + 1].start() if index + 1 < len(comments) else len(source)
-        values = [int(value, 16) for value in re.findall(
-            r"0x([0-9A-Fa-f]{2})", source[comment.end():end])[:24]]
-        if len(values) == 24:
-            entries[int(comment.group(1), 16)] = values
-    return entries
-
-
-GT21_GLYPHS = load_gt21_reference()
-
-
-def glyph_rows(character: str) -> list[int]:
-    if ord(character) >= 0x80 and GT21_GLYPHS:
-        try:
-            code = int(character.encode("gb2312").hex(), 16)
-        except UnicodeEncodeError:
-            code = 0
-        values = GT21_GLYPHS.get(code)
-        if values is not None:
-            return [(values[row * 2] << 8) | values[row * 2 + 1]
-                    for row in range(GLYPH_SIZE)]
-    if FONT is None:
-        raise FileNotFoundError("No GT21 reference or supported Chinese font found")
-    font = ImageFont.truetype(str(FONT), 13)
-    canvas = Image.new("L", (28, 28), 0)
-    draw = ImageDraw.Draw(canvas)
-    box = draw.textbbox((0, 0), character, font=font)
-    width = box[2] - box[0]
-    height = box[3] - box[1]
-    x = (28 - width) // 2 - box[0]
-    y = (28 - height) // 2 - box[1]
-    draw.text((x, y), character, font=font, fill=255)
-    crop = canvas.crop((8, 8, 8 + GLYPH_SIZE, 8 + GLYPH_SIZE))
-    rows = []
-    for row in range(GLYPH_SIZE):
-        bits = 0
-        for column in range(GLYPH_SIZE):
-            if crop.getpixel((column, row)) >= 96:
-                bits |= 1 << (15 - column)
-        rows.append(bits)
-    return rows
-
-
-def main() -> None:
-    header = """#ifndef CALCULATOR_UI_ZH_FONT_H
+HEADER = """#ifndef CALCULATOR_UI_ZH_FONT_H
 #define CALCULATOR_UI_ZH_FONT_H
 
 #include "calculator_ui_font.h"
@@ -109,13 +45,10 @@ const calculator_ui_font_provider_t *calculator_ui_builtin_zh_font(void);
 
 #endif
 """
-    entries = []
-    for character in CHARACTERS:
-        rows = ", ".join(f"0x{value:04x}u" for value in glyph_rows(character))
-        entries.append(f"    {{0x{ord(character):04x}u, {{{rows}}}}}, /* {character} */")
-    source = """#include \"calculator_ui_zh_font.h\"
 
-/* 12x12 UI subset generated from the GT21L16S2W GB2312 reference table. */
+SOURCE = """#include "calculator_ui_zh_font.h"
+
+/* 12x12 UI subset auto-generated from the Vonwaon Bitmap 12px VWF font. */
 
 #include <stddef.h>
 
@@ -125,8 +58,9 @@ typedef struct {
 } calculator_ui_zh_entry_t;
 
 static const calculator_ui_zh_entry_t glyphs[] = {
-""" + "\n".join(entries) + """
-};
+"""
+
+FOOTER = """};
 
 bool calculator_ui_builtin_zh_read(void *context, uint32_t codepoint,
                                    calculator_ui_glyph_t *glyph)
@@ -144,6 +78,12 @@ bool calculator_ui_builtin_zh_read(void *context, uint32_t codepoint,
             glyph->advance = CALCULATOR_UI_ZH_ADVANCE;
             glyph->x_offset = 0;
             glyph->y_offset = 0;
+            if (codepoint == 0x00b9u || codepoint == 0x00b2u ||
+                codepoint == 0x00b3u || codepoint == 0x2070u ||
+                (codepoint >= 0x2074u && codepoint <= 0x2079u)) {
+                glyph->width = 3u;
+                glyph->advance = 4u;
+            }
             for (row = 0u; row < CALCULATOR_UI_GLYPH_MAX_HEIGHT; ++row) {
                 glyph->rows[row] = row < CALCULATOR_UI_ZH_HEIGHT ?
                                    glyphs[index].rows[row] : 0u;
@@ -163,9 +103,80 @@ const calculator_ui_font_provider_t *calculator_ui_builtin_zh_font(void)
     return &provider;
 }
 """
-    (OUTPUT / "calculator_ui_zh_font.h").write_text(header, encoding="ascii", newline="\n")
-    (OUTPUT / "calculator_ui_zh_font.c").write_text(source, encoding="utf-8", newline="\n")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--vwf", type=Path, default=common.DEFAULT_VWF,
+        help="Path to the Vonwaon Bitmap 12px VWF font (VWF1 format).")
+    parser.add_argument(
+        "--out-dir", type=Path, default=common.ROOT / "driver",
+        help="Directory to write calculator_ui_zh_font.{c,h} into.")
+    args = parser.parse_args()
+
+    needed = common.scan_characters()
+    needed_codes = {ord(char) for char in needed} - common.symbol_font_codes()
+
+    existing = common.parse_existing_font(
+        args.out_dir / "calculator_ui_zh_font.c")
+    existing_codes = {code for code, _ in existing}
+
+    glyphs = common.load_vwf(args.vwf)
+    # Compact 3x5 superscript digits, aligned to the top of the 12px cell.
+    # These mathematical glyphs are absent from the upstream VWF subset.
+    supers = [0x2070, 0x00b9, 0x00b2, 0x00b3, 0x2074,
+              0x2075, 0x2076, 0x2077, 0x2078, 0x2079]
+    digit_rows = [(7,5,5,5,7), (2,6,2,2,7), (7,1,7,4,7),
+                  (7,1,7,1,7), (5,5,7,1,1), (7,4,7,1,7),
+                  (7,4,7,5,7), (7,1,2,2,2), (7,5,7,5,7), (7,5,7,1,7)]
+    for code, rows in zip(supers, digit_rows):
+        glyphs[code] = [v << 13 for v in rows] + [0] * 7
+
+    # Preserve the already-shipped entries (and their order / bitmaps) so the
+    # UI look does not change. Then append every scanned character that is not
+    # already present, in codepoint order for a stable, reviewable diff.
+    result: list[tuple[int, list[int]]] = list(existing)
+    seen: set[int] = set(existing_codes)
+
+    missing_from_vwf: list[int] = []
+    for code in sorted(needed_codes - seen):
+        bitmap = glyphs.get(code)
+        if bitmap is None:
+            missing_from_vwf.append(code)
+            continue
+        result.append((code, bitmap))
+        seen.add(code)
+
+    if missing_from_vwf:
+        names = ", ".join(
+            f"U+{code:04X} ({chr(code)!r})" for code in missing_from_vwf)
+        raise common.FontSourceError(
+            "The following scanned characters are not present in the VWF "
+            f"font ({args.vwf}):\n  {names}")
+
+    added = len(result) - len(existing)
+    entries = []
+    for code, rows in result:
+        row_text = ", ".join(f"0x{value:04x}u" for value in rows)
+        comment = chr(code) if 0x20 <= code < 0x7f or code > 0x7f else "?"
+        entries.append(f"    {{0x{code:04x}u, {{{row_text}}}}}, /* {comment} */")
+
+    out_c = args.out_dir / "calculator_ui_zh_font.c"
+    out_h = args.out_dir / "calculator_ui_zh_font.h"
+    out_c.write_text(SOURCE + "\n".join(entries) + "\n" + FOOTER,
+                     encoding="utf-8", newline="\n")
+    out_h.write_text(HEADER, encoding="ascii", newline="\n")
+
+    print(f"wrote {len(result)} glyphs to {out_c}")
+    print(f"  preserved : {len(existing)}")
+    print(f"  added     : {added}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        sys.exit(main())
+    except common.FontSourceError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(2)

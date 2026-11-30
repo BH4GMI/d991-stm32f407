@@ -1,19 +1,109 @@
-# D991 PC QEMU 模拟器（旧版实验场）
+# D991 PC QEMU 模拟器
 
-> **重要：本目录当前落后于 STM32F407 正式固件，不能作为烧录前门禁，也不能证明实机行为正确。**
-> 它使用独立的 `qemu_firmware.c` 启动器和替代外设后端，只复用部分计算器/VM 共享模块。
-> 当前没有同步 F407 的 `main.c`、STM32 HAL、真实 TF SPI/分区挂载、`d991_keypad` 扫描与
-> 800 ms 方向键长按路径、SWD 桥和最新扩展加载流程。字体基线、LCD 时序、输入响应和
-> `CONTROL.BIN` 读取问题必须通过主机 CTest、当前 F407 固件构建和 DAPLink 实机诊断验证。
+## 构建与启动
 
-本目录仍可用于隔离的 ARM ABI、VM 内存池、FreeRTOS 调度和协议回放实验。所有 QEMU 场景结果
-都必须标注为 **legacy QEMU-only**，不能直接外推到 F407 板端。
+使用 [项目首页](../README.md) 的 Windows 工具链，并将 [供应商记录](../docs/VENDOR_SOURCES.md)
+所列版本的 Dear ImGui 放入 `pc_simulator/external/imgui`。将 `qemu-system-arm` 加入 PATH，
+或用 `qemu/install_qemu.ps1` 安装随项目固定的 QEMU 版本。
 
-## LCD 布局预览
 
-正式 F407 的文本布局用纯 PC 帧缓冲预览检查，不连接调试器。该命令直接编译当前 `driver`
-文本引擎，生成 192x64 放大 BMP，覆盖纯 ASCII、中文混排、数字 `5/3/8`、中文标点、`-9`
-和乘号：
+课程专项按键回归：`python ../D991_STM_archive/tools/test_control_course_qemu.py`，覆盖 Q03 静态表和 Q13/Q14 的代入、滚动及返回。脚本见 [本地归档](../docs/DOCUMENTATION.md#本地归档)。
+TCP串口连接使用非阻塞短轮询，避免QEMU监听尚未建立时单次系统connect阻塞超过启动预算。
+
+显示布局当前由公共区域/画布模块支持，说明见[UI_RENDERING.md](../docs/ui/UI_RENDERING.md)。
+必要时使用全高菜单/网格；公式与曲线使用同一裁剪规则。新版固件需重启GUI装载，测试不烧录。
+
+矩阵和向量的网格显示已确认值，未确认的输入在左下角编辑，当前格的已确认值在右下角用大字显示。
+等号确认当前格并移到下一格，确认末格后保留选择。向量按列显示，上下键切换分量。
+AC 取消当前未确认的输入，再按 AC 回运算页。运算页的 OPTN 可调用
+已定义变量，直接执行 MatA 或 VctA 也会生成 MatAns 或 VctAns。复数页的 OPTN 可直接
+选取辐角、共轭、实部和虚部。数表在数学输出模式下使用公式排版显示幂和根式。
+
+Windows 键盘外壳和 CLI 都运行由 `keil_project` 编译的 `D991_F407_QEMU.elf`，共享当前固件的
+`main.c`、Rust 单上下文调度、矩阵扫描、HOME 应用和 ROM 控制工程。QEMU 使用 `mps2-an386` Cortex‑M4，
+键盘、LCD 和内部 Flash 由仿真板接口提供。现行固件使用单主栈。
+实机验证与烧录前门禁仍走 `tools/d991.ps1 preflight` 和 DAPLink。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File pc_simulator/qemu/build_pc.ps1
+pc_simulator/run_simulator.cmd
+```
+
+在 Windows 上比较不同频率的响应时，用 `pc_simulator\run_simulator.cmd --timing`。
+CLI 可在运行前设置 `$env:D991_QEMU_REALTIME_CLOCK='1'`。模式需要有 TCG 插件接口和
+开发头文件的 QEMU（已用 MSYS2 UCRT64 的 QEMU 11.0.1 验证）。
+继续用计算器频率设置页调整交互、计算与静置频率。插件监听固件实际请求的频率，
+并对 Cortex-M4 翻译块按已执行的指令数限制速度。虚拟板 SysTick 保留原 1 ms
+设定。普通回归模式仍用原有执行速度，时序模式优先于 `D991_QEMU_DETERMINISTIC`。
+桌面会话的 `logs/qemu_process.log` 会列出本次已启用的频率档位。
+
+时序模式将每条 ARM 指令按一个模拟周期估算。同一段 800 万条指令的
+Cortex-M4 测试循环在本机 16/160 MHz 档分别约为 500/50 ms。
+SysTick 实际触发仍受宿主机调度影响。Flash 等待周期、多周期指令、
+总线和电流仍需实机测量。
+
+计算器的「设备工具 → 性能测试」按 `=` 开始。固件读取频率设置中的静置、交互、
+计算 MHz，每档运行 32 次基础求值（四则、分数、开方与三角函数）。
+静置档计 1000 分，其他档按耗时倒数折算。实机和模拟器使用同一程序，
+模拟器比较耗时需以 `--timing` 启动。
+
+### 批量 CLI
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File pc_simulator/qemu/build_pc.ps1 -CliOnly
+$sim = 'pc_simulator/build_current/d991_sim_cli.exe'
+& $sim 1 + 2 EXE
+& $sim SHIFT ALPHA EXE OPTN
+& $sim --each SHIFT ALPHA EXE OPTN EXE
+& $sim --bmp tmp/control-course.bmp SHIFT ALPHA EXE OPTN
+```
+
+每个位置参数代表一次物理按键。可以传 `UP DOWN LEFT RIGHT`、`MENU`、`OPTN`、`EXE`、
+`AC`、`DEL`、数字、运算符、`MUL`、`DIV` 或带引号的矩阵位置如 `'8,4'`。
+`ON`、`RESET` 和 `SHIFT-RESET` 执行仿真复位，`ON` 可唤醒关机等待状态。
+桌面外壳的 ON 键也接受 `Home` 键。`WAIT:500` 等待 500 毫秒再读屏。
+每次调用启动一台临时计算器，参数从左到右在同一会话执行。CLI 与已打开的 GUI 各用一台仿真机。
+可以用 `VALUE:-1.25e-3` 一次键入一个数，在控制工程中也可用 `VALUE:1/2/1` 键入系数、
+`VALUE:-1:2` 键入复数。它沿用当前字段的按键编辑规则，`EXE` 单独确认。
+`--each` 在整项输入结束后输出一次画面。
+
+默认输出一行 UTF‑8 JSON，`lcd.children` 是 LCD 上的文本项，包含横坐标、基线、墨色和内容。
+坐标来自固件绘字路径，文字、公式输入与结果可直接断言。曲线、图标和部分公式图元用
+`--bmp` 导出真实 192×64 像素检查。
+`--each` 每步输出一行 JSON，`--bmp` 始终保存最后一帧。没有按键时读开机画面。
+
+仿真回归使用 `ctest --test-dir pc_simulator/build_current --output-on-failure`。
+
+控制工程前七类通用解题的新操作见[通用解题手册](../docs/control/CONTROL_ENGINEERING_WORKED_SOLUTIONS.md)。
+结果页上下读过程、左右平移长公式；参数页CALC求未知量并确认填回；图中上下约10%小步缩放，
+按住持续缩放，放大后增加采样与刻度。整机按键回归：`python ../D991_STM_archive/tools/test_control_worked_cli.py`，
+逐步文本树、表单内部值及故障状态保存在`tmp/control_rework/qemu`。该回归只发送矩阵按键。
+结果正文采用13像素行距与按实际高度排布的公式，无常驻底栏；右侧细滚动条表示位置，SHIFT查看按键说明。
+`control.result_scroll`是正文像素偏移，`result_lines`仍表示内部逻辑项数，两者不再以相同单位比较。
+屏幕及CLI帮助显示`=`，CLI输入`=`与原`EXE`别名对应同一个矩阵按键。数学符号字体见
+[UI实现说明](../docs/ui/UI_IMPLEMENTATION.md)，本次像素检查在`tmp/control_compact/after`。
+
+### 读取正在运行的桌面模拟器
+
+点击左上角的「内部数据」或按 `Ctrl+I`。面板可以复制当前实例的 JSON 文件路径。文件位于
+模拟器可执行文件旁的 `logs/current_state.json`，GUI 运行时会自动更新。PowerShell 中可用
+`Get-Content -Raw -Encoding UTF8 <文件路径> | ConvertFrom-Json` 读取。也可以运行同目录的
+`d991_sim_cli.exe --live`，直接输出桌面实例最近一次快照。关闭 GUI 后，最后一份快照会标为断开。
+
+桌面快照和 CLI 共用格式。`control.fields` 来自控制工程内部表单，包含当前没有显示的字段，
+`control.page` 和 `control.result_scroll` 是应用的页面和结果滚动位置。
+`internal` 包含按键、输入队列、内存池、各任务最低空闲栈和最近一次快照的时间差。
+`last_input` 是主机最近发送的矩阵命令，`last_matrix_press` 是最近一次快照中固件确实收到的按下事件。
+
+卡死时先看 `internal.fault` 和 `sample_age_ms`，再从同目录的 `qemu_protocol.log` 末尾向上查
+`TX` 按键命令和最近一条 `RX DIAG`。固件捕获到异常时还会记录 `fault_last_matrix_press`。
+CLI 超时时会报出未完成的参数，并保留该次运行的快照和日志。
+
+## 当前 LCD 布局验证
+
+为了验证正式 F407 使用的文本布局，不再依赖本目录的旧 QEMU 固件。工作区提供一个纯 PC
+帧缓冲模拟屏，直接编译当前 `driver` 文本引擎，生成 192x64 放大 BMP，覆盖纯 ASCII、中文
+混排、数字 `5/3/8`、中文标点、`-9` 和乘号：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/d991.ps1 layout-preview -Open
@@ -22,105 +112,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/d991.ps1 layout-previe
 输出默认位于 `tmp/layout_validation.bmp`。该命令不连接 DAPLink、不读取或写入 MCU，适合每次
 调整布局后先检查像素结果。
 
-## 仿真边界
+## 历史资料
 
-使用 xPack QEMU Arm `9.2.4-1` 的 `olimex-stm32-h405` machine：Cortex-M4F、168 MHz、1 MiB Flash、
-128 KiB SRAM。它采用 STM32F405 SoC，与 STM32F407VET6 的内核、NVIC、SysTick、地址空间和主要 USART
-兼容，可运行同一套 Cortex-M4F/FreeRTOS/业务 C 代码。F405/F407 在这里可视为内核级兼容，不能视为
-完整板级等价。
-
-QEMU 9.2.4 没有完整实现 GPIO、I2C、SDIO、PWR、DMA 和实际 D991 LCD。仿真固件使用以下平台后端：
-
-| 实物 | QEMU 后端 |
-|---|---|
-| LCD 8080 | 内存 framebuffer，通过 USART1 输出 |
-| 9 x 6 碳膜键盘 | 主机发送 `KEY row column` |
-| 只读 TF | 受限 semihosting 只读打开 `tf_card` 清单中的 BIN |
-| 可选 AT24C256C | 严格 32768 字节的 `tf_card/at24c256.bin` |
-| ON/NRST | `NVIC_SystemReset()`，重新检查 TF 和 EEPROM |
-
-QEMU 可发现算法、ARM ABI、未对齐访问、异常、FreeRTOS 调度、任务栈、共享池、扩展生命周期和大多数
-固件状态机问题；LCD 电平、GPIO 扫描波形、SPI/I2C 时序和 Standby 唤醒仍必须上实机验证。
-
-## 构建运行
-
-```powershell
-pc_simulator/qemu/install_qemu.ps1
-pc_simulator/qemu/build_pc.ps1
-pc_simulator/build/d991_pc_simulator.exe
-```
-
-`install_qemu.ps1` 固定下载 xPack `9.2.4-1` 并校验 SHA-256
-`f029d6549fabe5b0ddce07921832bb97a20f56d54b63c8f4d3d5e82c3c8eae33`。GUI 启动时自动选择空闲的
-TCP 串口和 QMP 端口、生成 TF 清单、启动 QEMU，并在退出时终止自己的 QEMU Job Object。
-
-无 GUI 自动场景：
-
-```powershell
-pc_simulator/qemu/run_scenario.ps1 smoke.d991
-pc_simulator/qemu/run_scenario.ps1 memory_profile.d991
-pc_simulator/qemu/run_scenario.ps1 memory_resilience.d991 -FullTrace
-$env:D991_QEMU_EEPROM = 'temp'
-pc_simulator/qemu/run_scenario.ps1 eeprom_profile.d991
-Remove-Item Env:D991_QEMU_EEPROM
-```
-
-场景支持 `KEY`、`WAIT_EXPR`、`WAIT_RESULT`、`COMMAND`、`SLEEP`、`RESET`、`EXPECT_CONNECTED`、
-`EXPECT_POOL_LE`、`WAIT_POOL_EQ`、`EXPECT_POOL_PEAK_GE`、`EXPECT_POOL_LARGEST_GE`、
-`EXPECT_POOL_FAILURES_EQ` 和 `EXPECT_STACK_GE`，失败返回非零退出码。场景默认启用 QEMU `-icount`
-确定性执行。`D991_QEMU_EEPROM=temp` 创建临时 32 KiB EEPROM 镜像并在 QEMU 完全退出后删除；已有正式
-镜像只有显式使用 `temp` 时才会被当作测试文件清理。
-
-## 日志和控制
-
-每次运行在可执行文件同级 `logs` 生成：
-
-| 文件 | 内容 |
-|---|---|
-| `qemu_protocol.log` | 带主机毫秒时间戳的全部 UART RX/TX；首行包含 PID、串口、QMP 和 ELF 路径 |
-| `qemu_frames.log` | 完整十六进制 framebuffer；协议日志仅保留帧长度和 CRC32 摘要，便于阅读 |
-| `qemu_guest.log` | QEMU `guest_errors`；`-FullTrace` 时增加异常、IRQ 和 CPU reset |
-| `qemu_process.log` | QEMU 进程 stdout/stderr 与启动错误 |
-
-ARM 到主机的主要记录为 `READY`、`FRAME`、`STATE`、`UI`、`STACK`、`MEM`、`LOG`、`ACK` 和
-`ERROR`。`FRAME` 固定为 3072 个十六进制字符；`UI` 中表达式和结果使用 UTF-8 字节十六进制编码。
-主机命令均为 `D991|1|CMD|...`。
-
-`MEM` 格式为 `used|peak|capacity|allocations|eeprom|largest_free|free_fragments|failures`；前三个旧字段保持
-兼容。`MEMTEST|MAX_VM` 由 `VmTask` 实际申请并释放 32 KiB 代码上限对应的完整运行块，
-`EXTENSION|index` 用于自动场景启动真实扩展。两者只存在于 QEMU 测试协议，不进入 F407 用户菜单。
-
-可注入 `FAULT|OOM`、`FAULT|EEPROM_OFF`、`FAULT|ASSERT` 和 `FAULT|USAGE`。HardFault、MemManage、
-BusFault 与 UsageFault 会记录堆栈寄存器、CFSR、HFSR、MMFAR 和 BFAR。`ASSERT`/`USAGE` 是终止场景，
-应单独运行并由超时器回收 QEMU。
-
-协议日志可转换为可重放场景：
-
-```powershell
-pc_simulator/qemu/record_to_scenario.ps1 `
-  -ProtocolLog pc_simulator/build/logs/qemu_protocol.log `
-  -OutputScenario pc_simulator/qemu/scenarios/replay.d991
-pc_simulator/qemu/run_scenario.ps1 replay.d991
-```
-
-QMP 端口写在协议日志首行，可用标准 QMP 客户端暂停、继续、复位、查询和退出。GDB 模式：
-
-```powershell
-pc_simulator/qemu/run_qemu.ps1 -Gdb -GdbPort 3333
-arm-none-eabi-gdb pc_simulator/qemu/build/D991_QEMU.elf
-```
-
-在 GDB 中执行 `target extended-remote localhost:3333` 后可检查任务、反汇编和异常现场。
-
-## TF、EEPROM 和内存
-
-`tf_card/D991/PROGRAMS/*.BIN` 在每次 MCU 复位时生成只读清单并扫描一次。扩展未进入时不分配 VM 或代码
-缓存；进入时从 40 KiB 共享池按实际代码长度申请，结束、切换、异常、复位和关机均清零释放。程序注册表
-仅在发现有效扩展时保留。EEPROM 不存在时 scratch 分配次数为零；存在时保存/加载和 KV 临时记录按需
-申请并立即释放。6416 B 完整保存等待 VM 运行块释放，2048 B KV scratch 可与最大扩展并存。
-
-QEMU 侧测得的运行数值：有效扩展注册表常驻后空闲
-`MEM=2656|2720|40960|2|0|38304|1|0`；运行普通扩展后峰值 5472 B，最大 32 KiB VM
-内存测试峰值 38208 B，均恢复到 2656 B；EEPROM 启动/保存峰值 9088 B。UI 任务为
-2048 words，以覆盖公式/LaTeX 渲染路径；压力场景最低空闲栈为 Control 76、UI 1829、VM 68、
-Storage 156 words。QEMU 与 F407 的 Storage 栈保持 192 words，仍超过场景要求的 128 words。
+旧版 QEMU 实验使用 FreeRTOS、TF 程序包和 EEPROM 镜像。旧版入口与场景移入 [本地归档](../docs/DOCUMENTATION.md#本地归档)。
+运行旧场景请使用相应历史源码，例如 `221b73f`。旧场景的构建说明、协议字段及测量记录可用
+`git show 221b73f:pc_simulator/README.md` 查阅。

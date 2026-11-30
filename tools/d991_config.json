@@ -1,0 +1,6 @@
+{
+  "uid": "",
+  "target": "stm32f407vgtx",
+  "frequency_hz": 10000000,
+  "elf": "keil_project/gcc_ninja_windows/D991_F407.elf"
+}

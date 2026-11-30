@@ -379,6 +379,72 @@ pub unsafe extern "C" fn d991_native_runtime_start(
     D991NativePackageStatus::Ok
 }
 
+/// `d991_native_runtime_start_builtin`:内置(ROM 常驻)原生扩展启动。
+/// 与包路径不同,这里没有 reader、没有镜像重定位也没有独立 .bss:调用方
+/// 把扩展的 `d991_native_descriptor()` 直接链进固件,代码在 Flash 原地
+/// 执行;context 在运行时经 `config->allocate` 分配(extension_allocate)、
+/// stop 时经 `config->release` 释放,约 17 KiB 的 context 因此不占静态 RAM。
+/// 分配块同时登记到 `image.image`/`image.total_size`,使既有的 stop 释放
+/// 路径对两种启动方式统一生效。context 的清零由扩展自身的 init 负责。
+#[no_mangle]
+pub unsafe extern "C" fn d991_native_runtime_start_builtin(
+    runtime: *mut D991NativeRuntime,
+    config: *const D991NativeRuntimeConfig,
+    descriptor: *const D991NativeDescriptor,
+) -> D991NativePackageStatus {
+    if runtime.is_null()
+        || config.is_null()
+        || descriptor.is_null()
+        || (*config).allocate.is_none()
+    {
+        return D991NativePackageStatus::ErrorArgument;
+    }
+    ptr::write_bytes(runtime.cast::<u8>(), 0, mem::size_of::<D991NativeRuntime>());
+    (*runtime).config = *config;
+    let runtime = &mut *runtime;
+    let config = &*config;
+    let target = &*descriptor;
+    if target.api_version != D991_NATIVE_API_VERSION
+        || target.context_size == 0
+        || target.init.is_none()
+        || target.step.is_none()
+        || target.render.is_none()
+        || target.shutdown.is_none()
+    {
+        return D991NativePackageStatus::ErrorFormat;
+    }
+    let allocate = match config.allocate {
+        Some(allocate) => allocate,
+        None => return D991NativePackageStatus::ErrorArgument,
+    };
+    let context =
+        allocate(config.memory_context, target.context_size as usize) as *mut D991NativeContext;
+    if context.is_null() {
+        return D991NativePackageStatus::ErrorBounds;
+    }
+    runtime.image.image = context.cast();
+    runtime.image.total_size = target.context_size;
+    runtime.descriptor_storage = *target;
+    runtime.descriptor = &runtime.descriptor_storage;
+    runtime.context = context;
+    let init_ok = match runtime.descriptor_storage.init {
+        Some(init) => init(runtime.context, config.api),
+        // 上面已校验 init 非空;该分支不可达(C 为空调用)。
+        None => false,
+    };
+    if !init_ok {
+        release_image(config, context.cast(), target.context_size);
+        ptr::write_bytes(
+            (runtime as *mut D991NativeRuntime).cast::<u8>(),
+            0,
+            mem::size_of::<D991NativeRuntime>(),
+        );
+        return D991NativePackageStatus::ErrorFormat;
+    }
+    runtime.initialized = true;
+    D991NativePackageStatus::Ok
+}
+
 /// `d991_native_runtime_stop`
 #[no_mangle]
 pub unsafe extern "C" fn d991_native_runtime_stop(runtime: *mut D991NativeRuntime) {

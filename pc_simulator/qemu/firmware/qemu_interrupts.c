@@ -1,12 +1,14 @@
 #include "qemu_console.h"
 
-#include "FreeRTOS.h"
-#include "task.h"
 #include "stm32f4xx.h"
+#ifdef D991_QEMU_BOARD
+#include "qemu_trace.h"
+#include "stm32f4xx_hal.h"
+#endif
 
+#include "d991_sched.h"
 #include <stdio.h>
 
-void xPortSysTickHandler(void);
 
 static void fault_report(const char *kind, const uint32_t *frame, uint32_t exc_return)
 {
@@ -26,8 +28,12 @@ static void fault_report(const char *kind, const uint32_t *frame, uint32_t exc_r
             (unsigned long)SCB->HFSR, (unsigned long)SCB->MMFAR,
             (unsigned long)SCB->BFAR);
     }
-    qemu_console_log("FATAL", "exception", kind, details);
     __disable_irq();
+    qemu_console_write("\n");
+#ifdef D991_QEMU_BOARD
+    d991_qemu_log_last_input();
+#endif
+    qemu_console_log("FATAL", "exception", kind, details);
     for (;;) __WFI();
 }
 
@@ -57,7 +63,11 @@ FAULT_WRAPPER(UsageFault_Handler, 3)
 void NMI_Handler(void) { fault_report("nmi", NULL, 0u); }
 void DebugMon_Handler(void) { }
 
+/* 1 kHz 节拍:与实机一致,HAL tick 之后交给 Rust 的调度器做键盘扫描。 */
 void SysTick_Handler(void)
 {
-    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) xPortSysTickHandler();
+#ifdef D991_QEMU_BOARD
+    HAL_IncTick();
+#endif
+    d991_sched_tick();
 }

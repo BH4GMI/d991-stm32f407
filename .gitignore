@@ -1,10 +1,11 @@
-# build artifacts / disposable trees (see AGENTS.md 与 docs/PROJECT_STRUCTURE.md)
+# build artifacts / disposable trees (see AGENTS.md 与 VENDOR_SOURCES.md)
 build/
 dist/
 tmp/
 rust/target/
 pc_simulator/build*/
 pc_simulator/qemu/tools/
+/pc_simulator/qemu/build*/
 pc_simulator/external/
 driver/tests/build*/
 driver/tests/Testing/
@@ -18,11 +19,14 @@ keil_project/Listings_LCD_TEST/
 keil_project/*.log
 keil_project/*.uvguix.*
 __pycache__/
-*.pyc
 cmsis5.zip
 *.exe
 .quarantine/
 _quarantine_D991_P3/
 
-# Maintainer-local workspace instructions; not part of the published repository
-AGENTS.md
+# 本地工具状态、备份和可重新生成的预览
+/.mimosa/
+/backup/
+/dump_probe/
+/ui_previews/
+/pelican-bicycle.svg

@@ -13,43 +13,46 @@ import pathlib
 import struct
 import sys
 
-from swd_target import (default_arg_values, open_session, read_elf_symbols,
-                        resume_target)
+from swd_target import (LCD_FRAMEBUFFER_OFFSET, LCD_FRAMEBUFFER_SIZE,
+                        LCD_HEIGHT, LCD_WIDTH, default_arg_values,
+                        open_session, read_elf_symbols, resume_target)
 
 
-LCD_WIDTH = 192
-LCD_HEIGHT = 64
-LCD_FB_SIZE = 1536
+LCD_FB_SIZE = LCD_FRAMEBUFFER_SIZE
 UI_BASE_NAME = "ui"
 LCD_BASE_NAME = "lcd"
-RTOS_DIAGNOSTICS_NAME = "d991_rtos_diagnostics_snapshot"
+SCHED_DIAGNOSTICS_NAME = "d991_sched_diagnostics_snapshot"
 
-# calculator_ui_t offsets for the current firmware ABI (verified 2026-09-06
-# against D991_F407.elf). The firmware uses the arm-none-eabi default enum
-# packing (1-byte enums, 4-byte aligned uint32_t). Regenerate with:
-#   arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -fno-common -O1 -I driver ^
-#     -c tmp/ui_offsets_probe.c -o tmp/ui_offsets_probe.o
+# calculator_ui_t offsets for the current firmware ABI (verified 2026-11-16
+# against D991_F407.elf after the TF removal). The firmware uses the
+# arm-none-eabi default enum packing (1-byte enums, 4-byte aligned uint32_t).
+# Regenerate with:
+#   arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -fno-common -O1 -fshort-enums ^
+#     -I driver -c tmp/ui_offsets_probe.c -o tmp/ui_offsets_probe.o
 #   arm-none-eabi-nm -n tmp/ui_offsets_probe.o  (pair addresses with the
 #     .rodata contents from arm-none-eabi-objdump -s -j .rodata)
 UI_OFF = {
     "screen": (0, "B"), "app": (4, "I"), "pending_action": (8, "B"),
     "expression": (11, "192s"), "result": (2123, "192s"),
     "message": (2315, "192s"), "cursor": (2508, "H"),
-    "error_cursor": (2510, "H"), "frequency_mhz": (2573, "B"),
-    "idle_frequency_mhz": (2574, "B"),
-    "compute_frequency_mhz": (2575, "B"),
-    "frequency_field": (2576, "B"), "contrast": (2577, "B"),
-    "result_valid": (2586, "B"), "error": (2588, "B"),
-    "cursor_visible": (4668, "B"), "display_enabled": (4669, "B"),
-    "menu_index": (2512, "I"), "app_count": (2516, "I"),
-    "setup_index": (2568, "B"), "storage_index": (4670, "B"),
-    "storage_program_count": (4707, "B"),
-    "extension_name_buffer": (2536, "32s"),
+    "error_cursor": (2510, "H"), "menu_index": (2512, "I"),
+    "app_count": (2516, "I"), "extension_name_buffer": (2536, "32s"),
+    "setup_index": (2568, "B"), "frequency_mhz": (2578, "B"),
+    "idle_frequency_mhz": (2579, "B"),
+    "compute_frequency_mhz": (2580, "B"),
+    "frequency_field": (2581, "B"), "contrast": (2582, "B"),
+    "shift": (2589, "B"), "result_valid": (2591, "B"),
+    "error": (2593, "B"),
+    "cursor_visible": (3677, "B"), "display_enabled": (3678, "B"),
+    "storage_index": (3679, "B"), "storage_confirm": (3680, "B"),
 }
 
 DEBUG_NAMES = [
     "d991_debug_startup_scan_sysclk_mhz",
     "d991_debug_startup_stage", "d991_debug_startup_stage_count",
+    "d991_debug_boot_first_frame_ms", "d991_debug_boot_ready_ms",
+    "d991_debug_boot_restored_contrast_ms",
+    "d991_debug_boot_from_standby",
     "d991_debug_candidate_count", "d991_debug_fat32_count",
     "d991_debug_preferred_valid", "d991_debug_first_valid",
     "d991_debug_mbr_sig", "d991_debug_extended_start",
@@ -86,6 +89,8 @@ DEBUG_EXTRA_NAMES = [
     "d991_debug_matrix_last", "d991_debug_matrix_last_ms",
     "d991_debug_input_queue_depth_max", "d991_debug_input_queue_dropped",
     "d991_debug_input_event_latency_max_ms",
+    "d991_debug_native_poll_max_ms",
+    "d991_debug_control_plot_hud_count", "d991_debug_control_plot_badge_count",
     "d991_debug_extension_poll_events", "d991_debug_extension_poll_last",
     "d991_debug_extension_slice_ms", "d991_debug_extension_slice_max_ms",
     "d991_debug_extension_slice_count", "d991_debug_extension_present_count",
@@ -96,6 +101,10 @@ DEBUG_EXTRA_NAMES = [
     "d991_debug_lcd_full_last_cycles", "d991_debug_lcd_full_max_cycles",
     "d991_debug_lcd_full_last_us", "d991_debug_lcd_full_max_us",
     "d991_debug_lcd_partial_count",
+    "d991_debug_memory_pool_internal_used",
+    "d991_debug_memory_pool_internal_high_water",
+    "d991_debug_memory_pool_external_used",
+    "d991_debug_memory_pool_external_high_water",
     "d991_debug_code_cache_hits", "d991_debug_code_cache_misses",
     "d991_debug_video_frame", "d991_debug_video_attempt",
     "d991_debug_video_stage", "d991_debug_video_read_calls",
@@ -103,7 +112,8 @@ DEBUG_EXTRA_NAMES = [
     "d991_debug_video_last_read_ok", "d991_debug_video_frame_offset",
     "d991_debug_video_encoded_length", "d991_debug_video_rle_position",
     "d991_debug_video_rle_output",
-    "d991_debug_keypad_read_count", "d991_debug_keypad_last_row",
+    "d991_debug_keypad_read_count", "d991_debug_keypad_idle_probe_count",
+    "d991_debug_keypad_last_row",
     "d991_debug_keypad_last_columns", "d991_debug_keypad_last_idr",
     "d991_debug_stack_overflow",
 ]
@@ -123,6 +133,16 @@ DEBUG_BYTE_ARRAYS = {
 
 DEBUG_STRINGS = {
     "d991_debug_stack_overflow_task": 12,
+}
+
+DEBUG_U32_ARRAYS = {
+    # CN_PHASE_* order in control_native_internal.h: event, document, layout,
+    # draw, blit, present, root_setup, samples. Nested phases are inclusive.
+    "d991_debug_control_phase_last_ms": 8,
+    "d991_debug_control_phase_max_ms": 8,
+    "d991_debug_memory_pool_owner_internal": 6,
+    "d991_debug_memory_pool_owner_external": 6,
+    "d991_debug_memory_pool_owner_allocations": 6,
 }
 
 
@@ -180,7 +200,8 @@ def main() -> int:
     try:
         ui_base = sym[UI_BASE_NAME]
         lcd_base = sym[LCD_BASE_NAME]
-        framebuffer = bytes(target.read_memory_block8(lcd_base + 44, LCD_FB_SIZE))
+        framebuffer = bytes(target.read_memory_block8(
+            lcd_base + LCD_FRAMEBUFFER_OFFSET, LCD_FB_SIZE))
         (args.out / "framebuffer.bin").write_bytes(framebuffer)
         write_bmp(args.out / "framebuffer.bmp", framebuffer)
         ui_raw = bytes(target.read_memory_block8(ui_base, 4960))
@@ -192,13 +213,13 @@ def main() -> int:
             print("WARNING: ui.app_count out of range; the UI_OFF offset "
                   "table is likely stale for this firmware", file=sys.stderr)
         debug = {name: read_u32(target, sym[name]) for name in DEBUG_NAMES + DEBUG_EXTRA_NAMES if name in sym}
-        rtos = {}
-        if RTOS_DIAGNOSTICS_NAME in sym:
-            raw = bytes(target.read_memory_block8(sym[RTOS_DIAGNOSTICS_NAME], 28))
-            fields = ("tick_count", "input_stack_free", "display_stack_free",
-                      "storage_stack_free", "legacy_stack_free",
-                      "native_stack_free", "scheduler_started")
-            rtos = dict(zip(fields, struct.unpack("<7I", raw)))
+        sched = {}
+        if SCHED_DIAGNOSTICS_NAME in sym:
+            raw = bytes(target.read_memory_block8(sym[SCHED_DIAGNOSTICS_NAME], 28))
+            fields = ("tick_count", "stack_free_words", "stack_reserved_words",
+                      "stack_used_words", "loop_iterations",
+                      "reserved", "scheduler_started")
+            sched = dict(zip(fields, struct.unpack("<7I", raw)))
         debug_bytes = {
             name: bytes(target.read_memory_block8(sym[name], length))
             for name, length in DEBUG_BYTE_ARRAYS.items() if name in sym
@@ -207,11 +228,18 @@ def main() -> int:
             name: c_string(bytes(target.read_memory_block8(sym[name], length)))
             for name, length in DEBUG_STRINGS.items() if name in sym
         }
+        debug_u32_arrays = {
+            name: [read_u32(target, sym[name] + index * 4)
+                   for index in range(count)]
+            for name, count in DEBUG_U32_ARRAYS.items() if name in sym
+        }
         keypad_debug = {}
         if "keypad" in sym:
-            keypad_raw = bytes(target.read_memory_block8(sym["keypad"], 92))
-            keypad_debug["stable_columns"] = list(keypad_raw[20:29])
-            keypad_debug["candidate_columns"] = list(keypad_raw[29:38])
+            # The idle probe added a sixth word to the F407 keypad bus ABI.
+            columns_offset = 24 if "d991_debug_keypad_idle_probe_count" in sym else 20
+            column_rows = bytes(target.read_memory_block8(sym["keypad"] + columns_offset, 18))
+            keypad_debug["stable_columns"] = list(column_rows[:9])
+            keypad_debug["candidate_columns"] = list(column_rows[9:])
         print("SWD: state read, reading peripherals and registers", flush=True)
         if "d991_debug_keypad_sampled_rows" in sym:
             keypad_debug["sampled_rows"] = [
@@ -253,24 +281,35 @@ def main() -> int:
                 "gpioc_moder": target.read32(0x40020800),
                 "gpioc_idr": target.read32(0x40020810),
                 "gpioc_odr": target.read32(0x40020814)}
+        power = {"rcc_cr": target.read32(0x40023800),
+                 "rcc_cfgr": target.read32(0x40023808),
+                 "ahb1lpenr": target.read32(0x40023850),
+                 "apb1lpenr": target.read32(0x40023860),
+                 "systick_load": target.read32(0xE000E014),
+                 "flash_optcr": target.read32(0x40023C14)}
         lines = [f"ELF={args.elf}", f"PC=0x{target.read_core_register('pc'):08X}",
                  f"ui=0x{ui_base:08X} lcd=0x{lcd_base:08X} framebuffer=0x{lcd_base + 44:08X}"]
         lines.extend(f"core.{name}=0x{value:08X}" for name, value in core.items())
         lines.extend(f"fault.{name}=0x{value:08X}" for name, value in faults.items())
         lines.extend(f"spi2.{name}=0x{value:08X}" for name, value in spi2.items())
         lines.extend(f"gpio.{name}=0x{value:08X}" for name, value in gpio.items())
+        lines.extend(f"power.{name}=0x{value:08X}" for name, value in power.items())
+        lines.append(f"power.standby_entry_enabled={(power['flash_optcr'] >> 7) & 1}")
+        if "SystemCoreClock" in sym:
+            lines.append(f"power.hclk_hz={read_u32(target, sym['SystemCoreClock'])}")
         for name, value in values.items():
             lines.append(f"ui.{name}={c_string(value) if isinstance(value, bytes) else value}")
         lines.append(f"framebuffer_on_pixels={sum(byte.bit_count() for byte in framebuffer)}")
         lines.extend(f"{name}={value}" for name, value in debug.items())
         lines.extend(f"{name}={value}" for name, value in debug_strings.items())
+        lines.extend(f"{name}={value}" for name, value in debug_u32_arrays.items())
         for name, value in debug_bytes.items():
             (args.out / f"{name}.bin").write_bytes(value)
         lines.extend(f"{name}_prefix={value[:16].hex()}"
                      for name, value in debug_bytes.items())
         lines.extend(f"keypad.{name}={value}" for name, value in keypad_debug.items())
         lines.extend(f"state.{name}={value}" for name, value in state.items())
-        lines.extend(f"rtos.{name}={value}" for name, value in rtos.items())
+        lines.extend(f"sched.{name}={value}" for name, value in sched.items())
         lines.append(f"state.runtime_vm=0x{runtime_vm:08X}")
         lines.extend(f"vm.{name}={value}" for name, value in vm.items())
         (args.out / "diagnostic.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")

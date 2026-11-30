@@ -29,10 +29,7 @@ $writer = [System.Xml.XmlWriter]::Create($projectPath, $settings)
 $project.Save($writer)
 $writer.Dispose()
 
-$optional = @('D991_LCD_TEST.uvoptx') +
-    @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot '..\keil_project') -Filter 'D991_LCD_TEST.uvguix.*' -File -ErrorAction SilentlyContinue |
-      Select-Object -ExpandProperty Name)
-foreach ($name in $optional) {
+foreach ($name in @('D991_LCD_TEST.uvoptx', 'D991_LCD_TEST.uvguix.REDMI')) {
   $old = Join-Path $PSScriptRoot ('..\keil_project\' + $name)
   if (Test-Path -LiteralPath $old) {
     Copy-Item -LiteralPath $old -Destination $dest

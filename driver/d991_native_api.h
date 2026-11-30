@@ -18,6 +18,8 @@ typedef struct {
 } d991_native_input_event_t;
 
 typedef struct {
+    /* Raw LCD page-major pixels: [y/8 * stride + x], bit y%8.
+       stride is bytes per eight-row page, not bytes per horizontal row. */
     uint8_t *pixels;
     uint16_t width;
     uint16_t height;

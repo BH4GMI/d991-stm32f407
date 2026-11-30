@@ -5,9 +5,20 @@ edition.workspace = true
 
 [dependencies]
 d991-engine = { path = "../d991-engine" }
+d991-ui-nav = { path = "../d991-ui-nav" }
 d991-storage = { path = "../d991-storage" }
 d991-vm = { path = "../d991-vm" }
 d991-ui = { path = "../d991-ui" }
+d991-control = { path = "../d991-control" }
+d991-control-doc = { path = "../d991-control-doc" }
+d991-typeset = { path = "../d991-typeset" }
+d991-sched = { path = "../d991-sched" }
+
+[features]
+# 固件镜像裁剪透传:d991-control 的 Mason 枚举容量与 keil_project 对
+# control_native*.c 传入的 CLIB_MAX_* 宏同步缩小(见 d991-control 的
+# embedded-trim 文档);主机测试不启用。
+control-trim = ["d991-control/embedded-trim"]
 
 [lib]
 name = "d991_ffi"

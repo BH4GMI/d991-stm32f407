@@ -1,3 +1,0 @@
-# Terminal scenario: inject an undefined Cortex-M instruction and capture SCB state.
-COMMAND FAULT|USAGE
-SLEEP 300

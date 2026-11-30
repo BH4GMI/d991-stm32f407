@@ -11,30 +11,32 @@
 extern "C" {
 #endif
 
-/* Two records are used so an interrupted EEPROM write leaves one valid copy. */
+/* Two records are used so an interrupted Flash write leaves one valid copy. */
 #define CALC_STORAGE_PAYLOAD_CAPACITY 6400u
 #define CALC_STORAGE_HEADER_SIZE       16u
 #define CALC_STORAGE_SLOT_SIZE         (CALC_STORAGE_HEADER_SIZE + CALC_STORAGE_PAYLOAD_CAPACITY)
 #define CALC_STORAGE_REQUIRED_BYTES    (2u * CALC_STORAGE_SLOT_SIZE)
-#define CALC_STORAGE_FORMAT_VERSION    1u
+#define CALC_STORAGE_FUNCTIONS_FORMAT_VERSION 4u
+#define CALC_STORAGE_SETTINGS_FORMAT_VERSION 5u
+#define CALC_STORAGE_DECIMAL_FORMAT_VERSION 6u
+#define CALC_STORAGE_VECTOR_DECIMAL_FORMAT_VERSION 7u
+#define CALC_STORAGE_CONTRAST_FORMAT_VERSION 8u
+#define CALC_STORAGE_FORMAT_VERSION    9u
+#define CALC_STORAGE_CLOCK_SETTINGS_BYTES 3u
+#define CALC_STORAGE_FUNCTION_CAPACITY 48u
 #define CALC_STORAGE_EXTENSION_BASE    CALC_STORAGE_REQUIRED_BYTES
+/* Historical TF KV program-slot count. The KV journal is gone (no TF card);
+ * the address range it occupied stays reserved so the statistics tail record
+ * keeps its committed Flash offset. Do not repurpose or shrink it. */
 #define CALC_STORAGE_KV_PROGRAM_SLOTS  8u
-#define CALC_STORAGE_KV_KEY_COUNT      15u
-#define CALC_STORAGE_KV_VALUE_CAPACITY 64u
-#define CALC_STORAGE_KV_NAME_CAPACITY  25u
-/* KV operations use two 1 KiB journal copies at a time. */
-#define CALC_STORAGE_KV_SCRATCH_SIZE    (2u * 1024u)
-
-typedef struct {
-    uint32_t program_id;
-    uint16_t data_bytes;
-    uint8_t key_count;
-    char name[CALC_STORAGE_KV_NAME_CAPACITY];
-} calc_storage_program_info_t;
+#define CALC_STORAGE_STAT_EXTRA_BASE   \
+    (CALC_STORAGE_EXTENSION_BASE + CALC_STORAGE_KV_PROGRAM_SLOTS * 2u * 1024u)
+#define CALC_STORAGE_STAT_EXTRA_RECORD_SIZE 848u
+#define CALC_STORAGE_STAT_EXTRA_BYTES  \
+    (2u * CALC_STORAGE_STAT_EXTRA_RECORD_SIZE)
 
 typedef enum {
     CALC_STORAGE_ERASE_CALCULATOR = 0,
-    CALC_STORAGE_ERASE_EXTENSIONS,
     CALC_STORAGE_ERASE_ALL
 } calc_storage_erase_scope_t;
 
@@ -89,30 +91,21 @@ void calculator_storage_init(calculator_storage_t *storage,
                              const calc_storage_allocator_t *allocator);
 calc_storage_status_t calculator_storage_save(calculator_storage_t *storage,
                                               const calculator_engine_t *engine);
+/* functions is a flat [f(48), g(48)] pair; both entries must be NUL terminated. */
+calc_storage_status_t calculator_storage_save_with_functions(
+    calculator_storage_t *storage, const calculator_engine_t *engine,
+    const char *functions);
+/* CALC_STORAGE_ERROR_CAPACITY leaves the previously committed record intact;
+   callers must not treat it as a successful save. */
 calc_storage_status_t calculator_storage_load(calculator_storage_t *storage,
                                               calculator_engine_t *engine);
+calc_storage_status_t calculator_storage_load_with_functions(
+    calculator_storage_t *storage, calculator_engine_t *engine,
+    char *functions);
 calc_storage_status_t calculator_storage_inspect(const calculator_storage_t *storage,
                                                  calc_storage_info_t *info);
 calc_storage_status_t calculator_storage_erase(calculator_storage_t *storage,
                                                calc_storage_erase_scope_t scope);
-calc_storage_status_t calculator_storage_kv_get(calculator_storage_t *storage,
-                                                uint32_t program_id, uint8_t key,
-                                                uint8_t *data, size_t capacity,
-                                                size_t *length);
-calc_storage_status_t calculator_storage_kv_set(calculator_storage_t *storage,
-                                                uint32_t program_id, uint8_t key,
-                                                const uint8_t *data, size_t length);
-calc_storage_status_t calculator_storage_kv_set_named(calculator_storage_t *storage,
-                                                      uint32_t program_id,
-                                                      const char *program_name,
-                                                      uint8_t key,
-                                                      const uint8_t *data,
-                                                      size_t length);
-calc_storage_status_t calculator_storage_kv_list(const calculator_storage_t *storage,
-                                                 calc_storage_program_info_t *programs,
-                                                 size_t capacity, size_t *count);
-calc_storage_status_t calculator_storage_kv_erase_program(calculator_storage_t *storage,
-                                                          uint32_t program_id);
 const char *calculator_storage_status_text(calc_storage_status_t status);
 
 #ifdef __cplusplus

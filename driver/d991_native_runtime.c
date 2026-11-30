@@ -105,6 +105,40 @@ d991_native_package_status_t d991_native_runtime_start(
     return D991_NATIVE_PACKAGE_OK;
 }
 
+d991_native_package_status_t d991_native_runtime_start_builtin(
+    d991_native_runtime_t *runtime, const d991_native_runtime_config_t *config,
+    const d991_native_descriptor_t *descriptor)
+{
+    void *ctx;
+    if (runtime == NULL || config == NULL || descriptor == NULL ||
+        config->allocate == NULL || descriptor->context_size == 0u ||
+        descriptor->init == NULL || descriptor->step == NULL ||
+        descriptor->render == NULL || descriptor->shutdown == NULL ||
+        descriptor->api_version != D991_NATIVE_API_VERSION) {
+        return D991_NATIVE_PACKAGE_ERROR_ARGUMENT;
+    }
+    memset(runtime, 0, sizeof(*runtime));
+    runtime->config = *config;
+    ctx = config->allocate(config->memory_context, descriptor->context_size);
+    if (ctx == NULL) return D991_NATIVE_PACKAGE_ERROR_BOUNDS;
+    runtime->descriptor_storage = *descriptor;
+    runtime->descriptor = &runtime->descriptor_storage;
+    /* No image relocation: the descriptor's entry points are already linked
+     * into the firmware, so they are invoked directly. */
+    runtime->context = (d991_native_context_t *)ctx;
+    /* Record the allocated context so d991_native_runtime_stop() frees it via
+     * config->release (extension_release). */
+    runtime->image.image = (uint8_t *)ctx;
+    runtime->image.total_size = descriptor->context_size;
+    if (!runtime->descriptor->init(runtime->context, config->api)) {
+        config->release(config->memory_context, ctx, descriptor->context_size);
+        memset(runtime, 0, sizeof(*runtime));
+        return D991_NATIVE_PACKAGE_ERROR_FORMAT;
+    }
+    runtime->initialized = true;
+    return D991_NATIVE_PACKAGE_OK;
+}
+
 void d991_native_runtime_stop(d991_native_runtime_t *runtime)
 {
     if (runtime == NULL) return;

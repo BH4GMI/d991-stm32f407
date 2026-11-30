@@ -1,10 +1,7 @@
-import pathlib
-
 from PIL import ImageFont
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIZE = 14
-f = ImageFont.truetype(str(ROOT / "third_party" / "fonts" / "vonwaon" / "VonwaonBitmap-12px.ttf"), SIZE)
+f = ImageFont.truetype(r"third_party/fonts/vonwaon/VonwaonBitmap-12px.ttf", SIZE)
 KEEP = {'+', '-', '=', '\u00d7', '\u00f7'}  # hand-drawn midline signs stay
 
 def probe(ch):
@@ -56,7 +53,5 @@ for cp, w, adv, h, depth, rows in entries:
     ch = chr(cp)
     label = "'%s'" % (ch if ch not in "\\'" else '\\' + ch)
     out.append("    /* %s U+%04X */ {0x%02x, 0x%02x, 0x%02x, 0x%02x, %du, %du, %d, {%s}}," % (label, cp, w, adv, h, depth if depth >= 0 else 0, w, adv, depth, hexes))
-OUT_DIR = ROOT / "tmp"
-OUT_DIR.mkdir(exist_ok=True)
-(OUT_DIR / "vonwaon_table.inc").write_text('\n'.join(out), encoding="utf-8")
+open(r"tmp/vonwaon_table.inc", "w", encoding="utf-8").write('\n'.join(out))
 print('entries', len(entries))

@@ -1,0 +1,16 @@
+[package]
+name = "d991-control"
+version.workspace = true
+edition.workspace = true
+
+[features]
+# 固件镜像裁剪:与 keil_project/CMakeLists.txt 中
+# set_source_files_properties 的 CLIB_MAX_* 宏逐项一致
+# (NODES 10 / EDGES 24 / PATHS 16 / LOOPS 16 / TERMS 32),把
+# clib_mason_result_t 从 ~36 KiB 缩到 ~18 KiB,使 control_native.c
+# 的扩展 context 放进 CCM 执行池。两侧数字必须同步修改。
+embedded-trim = []
+
+[lib]
+name = "d991_control"
+crate-type = ["rlib"]

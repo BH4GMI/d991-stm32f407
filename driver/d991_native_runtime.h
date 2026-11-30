@@ -31,6 +31,18 @@ typedef struct {
 d991_native_package_status_t d991_native_runtime_start(
     d991_native_runtime_t *runtime,
     const d991_native_runtime_config_t *config);
+
+/* Built-in (ROM-resident) native extension start.  Unlike the package path
+ * there is no reader, no image relocation and no separate .bss section: the
+ * caller links the extension's d991_native_descriptor() directly into the
+ * firmware and the context is allocated at runtime through config->allocate
+ * (extension_allocate) and freed through config->release on stop.  This keeps
+ * the ~17 KiB context out of static RAM and lets the code execute from Flash. */
+d991_native_package_status_t d991_native_runtime_start_builtin(
+    d991_native_runtime_t *runtime,
+    const d991_native_runtime_config_t *config,
+    const d991_native_descriptor_t *descriptor);
+
 void d991_native_runtime_stop(d991_native_runtime_t *runtime);
 bool d991_native_runtime_event(d991_native_runtime_t *runtime,
                                const d991_native_input_event_t *event);

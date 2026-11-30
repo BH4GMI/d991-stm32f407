@@ -18,8 +18,16 @@ macro_rules! c_enum {
 
 pub mod basic_ime;
 pub mod input_queue;
+pub mod keypad;
 pub mod system_keys;
+pub mod cell_geometry;
+pub mod lcd_diff;
+pub mod plot_nav;
+pub mod ink_layout;
+pub mod table_geometry;
+pub mod power_policy;
 
 pub use basic_ime::*;
 pub use input_queue::*;
+pub use keypad::*;
 pub use system_keys::*;

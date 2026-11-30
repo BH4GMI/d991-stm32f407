@@ -1,3 +1,8 @@
+/* !!! 仅供参考,不参与任何构建 !!!
+ * 本文件的现行实现是 Rust(rust/crates/d991-ui/src/keypad.rs),此 C 副本仅作行为参考。
+ * 契约以 d991_keypad.h 头文件为准;布局由 driver/tests/test_abi_layout.c 锁定。
+ * 详见 AGENTS.md「Rust 可移植核心」与 CONTROL_ENGINEERING_RUST_PLAN.md。
+ */
 #include "d991_keypad.h"
 
 #include <string.h>
@@ -37,7 +42,7 @@ void d991_keypad_repeat_update(d991_keypad_repeat_t *repeat,
     repeat->column = column;
     repeat->pressed_at_ms = now_ms;
     repeat->next_repeat_ms = now_ms + D991_KEYPAD_LONG_PRESS_MS;
-    repeat->repeat_interval_ms = D991_KEYPAD_REPEAT_INITIAL_MS;
+    repeat->repeat_interval_ms = D991_KEYPAD_REPEAT_INTERVAL_MS;
 }
 
 static bool repeat_time_reached(uint32_t now_ms, uint32_t deadline_ms)
@@ -54,13 +59,7 @@ void d991_keypad_repeat_poll(d991_keypad_repeat_t *repeat, uint32_t now_ms,
         event(event_context, repeat->row, repeat->column, true);
     }
     if (!repeat->active) return;
-    if (repeat->repeat_interval_ms >
-        D991_KEYPAD_REPEAT_MIN_MS + D991_KEYPAD_REPEAT_ACCELERATION_MS) {
-        repeat->repeat_interval_ms = (uint16_t)(repeat->repeat_interval_ms -
-                                                D991_KEYPAD_REPEAT_ACCELERATION_MS);
-    } else {
-        repeat->repeat_interval_ms = D991_KEYPAD_REPEAT_MIN_MS;
-    }
+    repeat->repeat_interval_ms = D991_KEYPAD_REPEAT_INTERVAL_MS;
     repeat->next_repeat_ms = now_ms + repeat->repeat_interval_ms;
 }
 

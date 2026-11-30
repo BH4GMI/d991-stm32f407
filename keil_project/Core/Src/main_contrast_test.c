@@ -57,16 +57,12 @@ static d991_lcd_stm32f407_hal_t lcd_hardware = {
 };
 
 static d991_keypad_stm32f407_hal_t keypad_hardware = {
-    .row_port = {GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, GPIOB, GPIOB},
+    .row_port = GPIOB,
     .row_pin = {
         GPIO_PIN_0, GPIO_PIN_1, GPIO_PIN_2, GPIO_PIN_5, GPIO_PIN_6,
         GPIO_PIN_7, GPIO_PIN_8, GPIO_PIN_9, GPIO_PIN_10
     },
-    .column_port = {GPIOC, GPIOC, GPIOC, GPIOC, GPIOC, GPIOC},
-    .column_pin = {
-        GPIO_PIN_0, GPIO_PIN_1, GPIO_PIN_2,
-        GPIO_PIN_3, GPIO_PIN_4, GPIO_PIN_5
-    }
+    .column_port = GPIOC
 };
 
 static void SystemClock_Config(void);

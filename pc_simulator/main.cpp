@@ -68,6 +68,8 @@ static ImFont *gFontMain = nullptr;
 static ImFont *gFontBrand = nullptr;
 static ImVector<ImWchar> gGlyphRanges;
 static bool gImGuiReady = false;
+static bool gShowInternal = false;
+static bool gStateWritten = false;
 static bool gInSizeMove = false;
 
 static void create_render_target()
@@ -220,9 +222,11 @@ static void draw_key(ImDrawList *draw, const d991_sim_snapshot_t &snapshot,
     const bool held = ImGui::IsItemActive();
     const bool clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
     if (clicked) {
-        if (style == KeyStyle::On) d991_sim_hard_reset();
+        if (style == KeyStyle::On) d991_sim_reset();
+        else if (nav) d991_sim_hold_direction(row, column, true);
         else d991_sim_press(row, column);
     }
+    if (nav && ImGui::IsItemDeactivated()) d991_sim_hold_direction(row, column, false);
 
     ImU32 face = IM_COL32(224, 228, 223, 255);
     ImU32 text = IM_COL32(25, 29, 28, 255);
@@ -353,24 +357,49 @@ static void send_keyboard_input()
         {ImGuiKey_3, 7u, 2u}, {ImGuiKey_4, 6u, 0u}, {ImGuiKey_5, 6u, 1u},
         {ImGuiKey_6, 6u, 2u}, {ImGuiKey_7, 5u, 0u}, {ImGuiKey_8, 5u, 1u},
         {ImGuiKey_9, 5u, 2u}, {ImGuiKey_Period, 8u, 1u},
+        {ImGuiKey_Keypad0, 8u, 0u}, {ImGuiKey_Keypad1, 7u, 0u},
+        {ImGuiKey_Keypad2, 7u, 1u}, {ImGuiKey_Keypad3, 7u, 2u},
+        {ImGuiKey_Keypad4, 6u, 0u}, {ImGuiKey_Keypad5, 6u, 1u},
+        {ImGuiKey_Keypad6, 6u, 2u}, {ImGuiKey_Keypad7, 5u, 0u},
+        {ImGuiKey_Keypad8, 5u, 1u}, {ImGuiKey_Keypad9, 5u, 2u},
+        {ImGuiKey_KeypadDecimal, 8u, 1u},
         {ImGuiKey_Enter, 8u, 4u}, {ImGuiKey_KeypadEnter, 8u, 4u},
         {ImGuiKey_Backspace, 5u, 3u}, {ImGuiKey_Escape, 5u, 4u},
-        {ImGuiKey_LeftArrow, 0u, 2u}, {ImGuiKey_UpArrow, 0u, 3u},
-        {ImGuiKey_DownArrow, 1u, 2u}, {ImGuiKey_RightArrow, 1u, 3u},
+        {ImGuiKey_Delete, 5u, 3u}, {ImGuiKey_Minus, 7u, 4u},
+        {ImGuiKey_Slash, 6u, 4u}, {ImGuiKey_E, 8u, 2u},
         {ImGuiKey_F1, 0u, 0u}, {ImGuiKey_F2, 0u, 1u}, {ImGuiKey_F3, 0u, 4u},
+        {ImGuiKey_F4, 1u, 0u}, {ImGuiKey_F5, 1u, 1u},
         {ImGuiKey_X, 1u, 5u}
     };
+    static const Mapping directions[] = {
+        {ImGuiKey_LeftArrow, 0u, 2u}, {ImGuiKey_UpArrow, 0u, 3u},
+        {ImGuiKey_DownArrow, 1u, 2u}, {ImGuiKey_RightArrow, 1u, 3u}
+    };
+    const bool shift = ImGui::GetIO().KeyShift;
     for (const Mapping &mapping : mappings) {
         if (ImGui::IsKeyPressed(mapping.key, false)) {
-            d991_sim_press(mapping.row, mapping.column);
+            if (shift && mapping.key == ImGuiKey_8) d991_sim_press(6u, 3u);
+            else if (shift && mapping.key == ImGuiKey_9) d991_sim_press(4u, 2u);
+            else if (shift && mapping.key == ImGuiKey_0) d991_sim_press(4u, 3u);
+            else d991_sim_press(mapping.row, mapping.column);
         }
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_Equal, false)) d991_sim_press(8u, 4u);
+    for (const Mapping &direction : directions) {
+        if (ImGui::IsKeyPressed(direction.key, false))
+            d991_sim_hold_direction(direction.row, direction.column, true);
+        if (ImGui::IsKeyReleased(direction.key))
+            d991_sim_hold_direction(direction.row, direction.column, false);
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Equal, false)) {
+        if (shift) d991_sim_press(7u, 3u);
+        else d991_sim_press(8u, 4u);
+    }
     if (ImGui::IsKeyPressed(ImGuiKey_KeypadAdd, false)) d991_sim_press(7u, 3u);
     if (ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract, false)) d991_sim_press(7u, 4u);
     if (ImGui::IsKeyPressed(ImGuiKey_KeypadMultiply, false)) d991_sim_press(6u, 3u);
     if (ImGui::IsKeyPressed(ImGuiKey_KeypadDivide, false)) d991_sim_press(6u, 4u);
-    if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) d991_sim_hard_reset();
+    if (ImGui::IsKeyPressed(ImGuiKey_F12, false)) d991_sim_reset();
+    if (ImGui::IsKeyPressed(ImGuiKey_Home, false)) d991_sim_reset();
 }
 
 static void draw_calculator(const d991_sim_snapshot_t &snapshot)
@@ -385,6 +414,12 @@ static void draw_calculator(const d991_sim_snapshot_t &snapshot)
     ImDrawList *draw = ImGui::GetWindowDrawList();
     draw->AddRectFilled(ImVec2(0.0f, 0.0f), io.DisplaySize,
                         IM_COL32(28, 31, 30, 255));
+    ImGui::SetCursorPos(ImVec2(10.0f, 3.0f));
+    ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
+    const bool inspector_clicked = ImGui::SmallButton(u8"内部数据 (Ctrl+I)");
+    ImGui::PopItemFlag();
+    if (inspector_clicked || (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_I, false)))
+        gShowInternal = !gShowInternal;
 
     constexpr float design_width = 560.0f;
     constexpr float design_height = 780.0f;
@@ -423,6 +458,52 @@ static void draw_calculator(const d991_sim_snapshot_t &snapshot)
     ImGui::End();
 }
 
+static void draw_internal_data()
+{
+    d991_sim_observation_t sample = {};
+    const bool ready = d991_sim_read_observation(&sample);
+    const auto &s = sample.screen;
+    ImGui::SetNextWindowSize(ImVec2(380.0f, 410.0f), ImGuiCond_FirstUseEver);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(12.0f, 10.0f));
+    if (ImGui::Begin(u8"内部数据", &gShowInternal)) {
+        const char *status = sample.fault[0] ? u8"固件异常" :
+            !s.connected ? u8"已断开" : !ready ? u8"等待读回" :
+            sample.age_ms > 3000u ? u8"读回超时" : u8"正在读回";
+        ImGui::Text("%s  #%u", status, s.frame_sequence);
+        ImGui::Text(u8"最近输入：%s", sample.last_input);
+        const uint32_t press = sample.fault_last_matrix_press != 0u ?
+            sample.fault_last_matrix_press : s.matrix_last_press;
+        const unsigned row = (press >> 8u) & 0xffu;
+        const unsigned col = press & 0xffu;
+        if (press != 0u && row < 9u && col < 6u) {
+            const char *label = kLabels[row][col].primary;
+            switch (key_style(static_cast<uint8_t>(row), static_cast<uint8_t>(col))) {
+            case KeyStyle::NavLeft: label = "LEFT"; break;
+            case KeyStyle::NavRight: label = "RIGHT"; break;
+            case KeyStyle::NavUp: label = "UP"; break;
+            case KeyStyle::NavDown: label = "DOWN"; break;
+            default: break;
+            }
+            ImGui::Text(u8"固件收到的按键：%s (%u,%u)", label, row, col);
+        }
+        ImGui::Text(u8"队列：输入 %u，VM %u，丢弃 %u", s.input_queue_depth,
+                    s.extension_queue_depth, s.input_queue_dropped);
+        if (sample.fault[0]) ImGui::TextWrapped("%s", sample.fault);
+        if (sample.control_active) {
+            const auto &c = sample.control;
+            ImGui::SeparatorText(u8"控制工程");
+            ImGui::Text(u8"页面 %d   类别 %d   题目 %d", c.mode, c.class_index + 1, c.type_index + 1);
+            for (size_t i = 0u; i < c.field_count; ++i)
+                ImGui::Text("%s = %s", c.fields[i].label, c.fields[i].value);
+        }
+        ImGui::SeparatorText("JSON");
+        if (ImGui::Button(u8"复制文件路径")) ImGui::SetClipboardText(d991_sim_live_state_path());
+        if (!gStateWritten) ImGui::TextUnformatted(u8"等待写入或文件暂不可写");
+    }
+    ImGui::End();
+    ImGui::PopStyleVar();
+}
+
 static void render_frame()
 {
     if (!gImGuiReady || gRenderTargetView == nullptr) return;
@@ -431,7 +512,18 @@ static void render_frame()
     ImGui_ImplDX11_NewFrame();
     ImGui_ImplWin32_NewFrame();
     ImGui::NewFrame();
+    static ULONGLONG last_request = 0u, last_write = 0u;
+    const ULONGLONG now = GetTickCount64();
+    if (snapshot.connected && snapshot.last_error[0] == '\0' && now - last_request >= 1000u) {
+        (void)d991_sim_send_command("OBSERVE");
+        last_request = now;
+    }
+    if (now - last_write >= 250u) {
+        gStateWritten = d991_sim_write_live_state();
+        last_write = now;
+    }
     draw_calculator(snapshot);
+    if (gShowInternal) draw_internal_data();
     ImGui::Render();
     const float clear_color[4] = {0.11f, 0.12f, 0.12f, 1.0f};
     gDeviceContext->OMSetRenderTargets(1, &gRenderTargetView, nullptr);
@@ -553,6 +645,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     ImFontGlyphRangesBuilder glyph_builder;
     glyph_builder.AddRanges(io.Fonts->GetGlyphRangesDefault());
     glyph_builder.AddText(u8"QEMU \u5df2\u65ad\u5f00");
+    glyph_builder.AddText(u8"内部数据固件异常已断开等待读回超时正在读回最近输入固件收到的按键队列丢弃控制工程页面类别题目复制文件路径等待写入或文件暂不可写：，");
+    glyph_builder.AddRanges(io.Fonts->GetGlyphRangesChineseSimplifiedCommon());
     glyph_builder.AddText(u8"D991 ENGINEERING CALCULATOR SHIFT ALPHA MENU SETUP ON OPTN CALC SOLVE "
                           u8"∫ d/dx Σ √ ∛ x² x³ x^ root log 10ˣ ln eˣ DEC HEX BIN OCT "
                           u8"°′″ FACT x⁻¹ x! sin sin⁻¹ cos cos⁻¹ tan tan⁻¹ STO RCL ENG ← "
@@ -602,5 +696,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     cleanup_device();
     DestroyWindow(window);
     UnregisterClassW(class_name, instance);
+    d991_sim_shutdown();
+    (void)d991_sim_write_live_state();
     return 0;
 }

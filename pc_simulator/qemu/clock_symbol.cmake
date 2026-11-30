@@ -1,0 +1,5 @@
+execute_process(COMMAND "${NM}" "${ELF}" RESULT_VARIABLE status OUTPUT_VARIABLE symbols)
+if(NOT status EQUAL 0 OR NOT symbols MATCHES "([0-9A-Fa-f]+) [Tt] d991_qemu_clock_store[\r\n]")
+    message(FATAL_ERROR "Clock store symbol missing in ${ELF}")
+endif()
+file(CONFIGURE OUTPUT "${OUT}" CONTENT "#define D991_CLOCK_STORE_PC 0x${CMAKE_MATCH_1}u\n")

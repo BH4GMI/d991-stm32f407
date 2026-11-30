@@ -27,6 +27,13 @@ pub const D991_MEMORY_MAX_EXTERNAL_PAGES: usize = 8192;
 pub const D991_MEMORY_MAX_OBJECTS: usize = 96;
 pub const D991_MEMORY_HANDLE_INVALID: u32 = 0;
 pub const D991_MEMORY_TRANSFER_MAX: u32 = 256;
+pub const D991_MEMORY_OWNER_UNSPECIFIED: u8 = 0;
+pub const D991_MEMORY_OWNER_NUMERIC_JOB: u8 = 1;
+pub const D991_MEMORY_OWNER_STORAGE: u8 = 2;
+pub const D991_MEMORY_OWNER_EXTENSION_RUNTIME: u8 = 3;
+pub const D991_MEMORY_OWNER_EXTENSION_VIEW: u8 = 4;
+pub const D991_MEMORY_OWNER_PROGRAM_API: u8 = 5;
+pub const D991_MEMORY_OWNER_COUNT: u8 = 6;
 
 /// `d991_psram.h` 的页大小(本模块唯一用到的 PSRAM 常量)。
 pub const D991_PSRAM_PAGE_SIZE: u32 = 1024;
@@ -65,6 +72,20 @@ pub struct D991MemoryObject {
     pub flags: u8,
     pub used: bool,
     pub external: bool,
+    pub owner: u8,
+}
+
+/// Owner-tagged current allocation summary. Total pool high-water remains in
+/// `D991MemoryStats`; this query attributes live pages to their caller class.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct D991MemoryOwnerStats {
+    pub owner: u8,
+    pub reserved: [u8; 3],
+    pub internal_bytes_used: u32,
+    pub external_bytes_used: u32,
+    pub allocation_count: u16,
+    pub reserved_count: u16,
 }
 
 /// `d991_memory_lock_fn`
@@ -272,9 +293,11 @@ unsafe fn d991_memory_alloc_unlocked(
     pool: *mut D991MemoryPool,
     size: usize,
     flags: u32,
+    owner: u8,
     handle: *mut u32,
 ) -> D991MemoryStatus {
-    if pool.is_null() || handle.is_null() || size == 0 || size > u32::MAX as usize {
+    if pool.is_null() || handle.is_null() || size == 0 || size > u32::MAX as usize ||
+        owner >= D991_MEMORY_OWNER_COUNT {
         return D991MemoryStatus::ErrorArgument;
     }
     if (flags & !(D991_MEMORY_BACKABLE | D991_MEMORY_ZERO)) != 0 {
@@ -347,6 +370,7 @@ unsafe fn d991_memory_alloc_unlocked(
     (*object).flags = flags as u8;
     (*object).external = external;
     (*object).used = true;
+    (*object).owner = owner;
     if external {
         mark_pages((*pool).external_used.as_mut_ptr(), first_page, pages, true);
         mark_pages(
@@ -390,11 +414,22 @@ pub unsafe extern "C" fn d991_memory_alloc(
     flags: u32,
     handle: *mut u32,
 ) -> D991MemoryStatus {
+    d991_memory_alloc_owned(pool, size, flags, D991_MEMORY_OWNER_UNSPECIFIED, handle)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn d991_memory_alloc_owned(
+    pool: *mut D991MemoryPool,
+    size: usize,
+    flags: u32,
+    owner: u8,
+    handle: *mut u32,
+) -> D991MemoryStatus {
     if pool.is_null() {
         return D991MemoryStatus::ErrorArgument;
     }
     pool_lock(pool);
-    let status = d991_memory_alloc_unlocked(pool, size, flags, handle);
+    let status = d991_memory_alloc_unlocked(pool, size, flags, owner, handle);
     pool_unlock(pool);
     status
 }
@@ -446,6 +481,7 @@ unsafe fn d991_memory_free_unlocked(
     (*object).size = 0;
     (*object).page_count = 0;
     (*object).first_page = 0;
+    (*object).owner = D991_MEMORY_OWNER_UNSPECIFIED;
     D991MemoryStatus::Ok
 }
 
@@ -655,6 +691,36 @@ pub unsafe extern "C" fn d991_memory_pool_stats(
     (*stats).external_bytes_used = (*pool).external_bytes_used;
     (*stats).internal_high_water = (*pool).internal_high_water;
     (*stats).external_high_water = (*pool).external_high_water;
+    true
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn d991_memory_pool_owner_stats(
+    pool: *const D991MemoryPool,
+    owner: u8,
+    stats: *mut D991MemoryOwnerStats,
+) -> bool {
+    if pool.is_null() || stats.is_null() || owner >= D991_MEMORY_OWNER_COUNT {
+        return false;
+    }
+    let mut result = D991MemoryOwnerStats {
+        owner,
+        ..D991MemoryOwnerStats::default()
+    };
+    for object in &(*pool).objects {
+        if !object.used || object.owner != owner {
+            continue;
+        }
+        result.allocation_count = result.allocation_count.saturating_add(1);
+        if object.external {
+            result.external_bytes_used = result.external_bytes_used.saturating_add(
+                object.page_count as u32 * D991_PSRAM_PAGE_SIZE);
+        } else {
+            result.internal_bytes_used = result.internal_bytes_used.saturating_add(
+                object.page_count as u32 * D991_MEMORY_INTERNAL_PAGE_SIZE);
+        }
+    }
+    *stats = result;
     true
 }
 

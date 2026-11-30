@@ -10,16 +10,18 @@ extern "C" {
 
 #define D991_KEYPAD_ROWS 9u
 #define D991_KEYPAD_COLUMNS 6u
-/* Press and release confirm with separate scan counts (the RTOS Input task
- * scans about every 1 ms). A short press window keeps quick taps from being
+/* Press and release confirm with separate scan counts (the 1 kHz SysTick
+ * scans once per millisecond). A short press window keeps quick taps from being
  * swallowed; a long release window absorbs contact bounce so one press can
  * no longer surface as press-release-press ("double click"). */
 #define D991_KEYPAD_PRESS_SCANS 3u
 #define D991_KEYPAD_RELEASE_SCANS 30u
-#define D991_KEYPAD_LONG_PRESS_MS 800u
-#define D991_KEYPAD_REPEAT_INITIAL_MS 180u
-#define D991_KEYPAD_REPEAT_MIN_MS 45u
-#define D991_KEYPAD_REPEAT_ACCELERATION_MS 12u
+/* Hold-to-repeat is deliberately a steady click, not an accelerating sweep:
+ * a held direction key must read as repeated single presses so the user can
+ * stop on an item. Accelerating the interval made a 1.5 s hold cross a whole
+ * menu before the individual steps were visible. */
+#define D991_KEYPAD_LONG_PRESS_MS 600u
+#define D991_KEYPAD_REPEAT_INTERVAL_MS 200u
 
 typedef struct {
     void *context;
@@ -27,6 +29,9 @@ typedef struct {
     void (*release_rows)(void *context);
     uint8_t (*read_columns)(void *context);
     void (*settle)(void *context);
+    /* Optional: check all open-drain rows together. False guarantees that no
+     * column was asserted. A bus may leave the probe armed after a quiet read. */
+    bool (*probe_pressed)(void *context);
 } d991_keypad_bus_t;
 
 typedef void (*d991_keypad_event_fn)(void *context, uint8_t row,

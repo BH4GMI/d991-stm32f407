@@ -1,5 +1,5 @@
 #include "d991_native_lcd_adapter.h"
-#include "calculator_ui_render.h"
+#include "calculator_ui_text_engine.h"
 #include <stdio.h>
 #include <string.h>
 static bool clear(void *ctx, bool black) { d991_native_lcd_adapter_t *a=ctx; if(!a||!a->lcd)return false; d991_lcd_clear_buffer(a->lcd,black); return true; }
@@ -8,7 +8,19 @@ static bool input_poll(void *ctx, d991_native_input_event_t *event) { (void)ctx;
 static uint64_t input_state(void *ctx) { (void)ctx; return 0u; }
 static bool latex(void *ctx,int16_t x,int16_t y,const char*s,size_t n,bool black){d991_native_lcd_adapter_t*a=ctx;return a&&a->text_render&&a->text_render(a->text_context,x,y,s,n,black);}
 static bool resource_read(void *ctx,uint32_t off,void*data,size_t len){(void)ctx;(void)off;if(data!=NULL&&len!=0u)memset(data,0,len);return false;}
-static bool present(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h){d991_native_lcd_adapter_t*a=ctx;return a&&a->lcd&&d991_lcd_refresh_region(a->lcd,x,(uint8_t)y,w,(uint8_t)h,D991_LCD_REFRESH_COMPATIBLE)==D991_LCD_OK;}
+static bool present(void *ctx,uint16_t x,uint16_t y,uint16_t w,uint16_t h)
+{
+    d991_native_lcd_adapter_t *a=ctx;
+    if(!a || !a->lcd || !w || !h || x>=D991_LCD_WIDTH ||
+       y>=D991_LCD_RAM_HEIGHT || (uint32_t)x+w>D991_LCD_WIDTH ||
+       (uint32_t)y+h>D991_LCD_RAM_HEIGHT) return false;
+    /* Full-canvas requests share the driver's only sent-frame cache. Plot
+       slices usually change a narrow curve span and the progress badge. */
+    if(x==0 && y==0 && w==D991_LCD_WIDTH && h==D991_LCD_RAM_HEIGHT)
+        return d991_lcd_refresh_changed(a->lcd,D991_LCD_REFRESH_COMPATIBLE)==D991_LCD_OK;
+    return d991_lcd_refresh_region(a->lcd,x,(uint8_t)y,w,(uint8_t)h,
+                                    D991_LCD_REFRESH_COMPATIBLE)==D991_LCD_OK;
+}
 static bool text(void *ctx,int16_t x,int16_t y,const char*s,size_t n,bool black){d991_native_lcd_adapter_t*a=ctx;return a&&a->text_render&&a->text_render(a->text_context,x,y,s,n,black);}
 static void engine_guard_enter(d991_native_lcd_adapter_t *a)
 { if(a&&a->engine_lock_enter)a->engine_lock_enter(a->engine_lock_context); }
@@ -26,7 +38,7 @@ void d991_native_lcd_adapter_bind(d991_native_lcd_adapter_t *a,d991_lcd_t*l,d991
     api->input_poll=input_poll; api->input_state=input_state; api->canvas_clear=clear;
     api->canvas_present=present; api->canvas_text=text; api->canvas_latex=latex;
     api->resource_read=resource_read; api->calc_eval=calculate; api->context=a;
-    memset(c,0,sizeof(*c));c->pixels=l->framebuffer;c->width=D991_LCD_WIDTH;c->height=D991_LCD_GRAPHICS_HEIGHT;c->stride=D991_LCD_WIDTH/8u;c->dirty_width=c->width;c->dirty_height=c->height;
+    memset(c,0,sizeof(*c));c->pixels=l->framebuffer;c->width=D991_LCD_WIDTH;c->height=D991_LCD_RAM_HEIGHT;c->stride=D991_LCD_WIDTH;c->dirty_width=c->width;c->dirty_height=c->height;
 }
 void d991_native_lcd_adapter_set_calculator_engine(d991_native_lcd_adapter_t *a, calculator_engine_t *e)
 { if(a!=NULL)a->calculator_engine=e; }
@@ -51,5 +63,5 @@ bool d991_native_lcd_adapter_render_extension_text(void *context,int16_t x,int16
 {
     d991_native_text_context_t *t=context; char buffer[256];
     if(!t||!t->lcd||!t->font||!s||n>=sizeof(buffer))return false;
-    memcpy(buffer,s,n); buffer[n]='\0'; calculator_ui_draw_extension_text(t->lcd,x,y,buffer,t->font,black,false); return true;
+    memcpy(buffer,s,n); buffer[n]='\0'; calculator_ui_text_draw(t->lcd,x,y,buffer,t->font,CALCULATOR_UI_TEXT_FONT_AUTO,true,black,false); return true;
 }

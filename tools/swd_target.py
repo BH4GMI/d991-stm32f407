@@ -9,10 +9,28 @@ import sys
 import time
 
 from pyocd.core.helpers import ConnectHelper
+from pyocd.core.target import Target
 
 
-# Fallback values. Paths are relative to the workspace root (parent of
-# tools/). An empty uid means "let pyocd pick the only attached probe".
+# A target is "handed back running" when it executes code; a sleeping core
+# (WFI idle) counts, a halted or locked-up one does not.
+_RUNNING_STATES = (Target.State.RUNNING, Target.State.SLEEPING)
+
+
+# LCD geometry and the d991_lcd_t layout every SWD reader depends on. The C
+# side locks the struct in driver/tests/test_abi_layout.c, so these offsets are
+# a contract, not a guess: the bus block is 11 pointers (44 bytes) and is
+# followed by two inline framebuffers.
+LCD_WIDTH = 192
+LCD_HEIGHT = 64
+LCD_FRAMEBUFFER_SIZE = LCD_WIDTH * LCD_HEIGHT // 8
+LCD_FRAMEBUFFER_OFFSET = 44
+# sent_framebuffer_valid, selected, initialized follow the two framebuffers.
+LCD_INITIALIZED_OFFSET = LCD_FRAMEBUFFER_OFFSET + 2 * LCD_FRAMEBUFFER_SIZE + 2
+
+
+# Fallback values, also mirrored in tools/d991_config.json. Paths are
+# relative to the workspace root (parent of tools/).
 DEFAULT_CONFIG = {
     "uid": "",
     "target": "stm32f407vgtx",
@@ -61,36 +79,36 @@ def read_elf_symbols(elf_path) -> dict[str, int]:
     return result
 
 
-def probe_kwargs(uid: str) -> dict:
-    """Pass a probe selector only when the caller names one explicitly."""
-    if uid is None or not str(uid).strip():
-        return {}
-    return {"unique_id": uid}
-
-
 def open_session(uid, frequency_hz, target):
     """Attach to the chosen probe and return (session, target)."""
     session = ConnectHelper.session_with_chosen_probe(
-        target_override=target,
-        options={"frequency": frequency_hz, "connect_mode": "attach"},
-        **probe_kwargs(uid))
+        unique_id=uid, target_override=target,
+        options={"frequency": frequency_hz, "connect_mode": "attach"})
     session.open()
     return session, session.board.target
 
 
 def resume_target(target, timeout: float = 0.25) -> bool:
-    """Release a temporary halt and recover if the core stayed stopped."""
+    """Release a temporary halt and recover if the core stayed stopped.
+
+    A core sitting in WFI is asleep, not stopped. pyocd reports that as
+    Target.State.SLEEPING and `is_running()` returns False for it, so treating
+    it as a failed resume reset a healthy target on nearly every SWD read --
+    the calculator rebooted, the keypad appeared dead and the last frame
+    vanished. Only a core that is still halted (or locked up) needs the reset
+    fallback.
+    """
     target.resume()
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if target.is_running():
+        if target.get_state() in _RUNNING_STATES:
             return True
         time.sleep(0.01)
     # A failed resume is indistinguishable from a stale halt or a halt-on-fault
     # to the caller. A controlled reset/run is the same recovery as RESET+GO,
     # without requiring the user to press the physical reset button.
     target.reset()
-    running = target.is_running()
+    running = target.get_state() in _RUNNING_STATES
     if not running:
         print("WARNING: SWD target did not enter RUNNING state", file=sys.stderr)
     return running
@@ -99,13 +117,13 @@ def resume_target(target, timeout: float = 0.25) -> bool:
 def reset_target(target) -> bool:
     """Reset the MCU and leave it running after a SWD operation."""
     target.reset()
-    running = target.is_running()
+    running = target.get_state() in _RUNNING_STATES
     if not running:
         # Some probes preserve the halt-on-reset state when the previous SWD
         # poll stopped on a terminal status. Explicitly resume before handing
         # the target back to the user.
         target.resume()
-        running = target.is_running()
+        running = target.get_state() in _RUNNING_STATES
     if not running:
         print("WARNING: SWD target did not enter RUNNING state after reset",
               file=sys.stderr)

@@ -11,7 +11,14 @@ extern "C" {
 #endif
 
 void calculator_ui_render(d991_lcd_t *lcd, const calculator_ui_t *ui);
-void calculator_ui_render_with_font(d991_lcd_t *lcd, const calculator_ui_t *ui,
+/* English-mode coverage: labels that had no translation and were drawn in
+   Chinese instead.  The host preview asserts this list stays empty. */
+uint8_t calculator_ui_render_untranslated_count(void);
+const char *calculator_ui_render_untranslated_text(uint8_t index);
+/* True when the recording pool filled up, so the report is incomplete. */
+bool calculator_ui_render_untranslated_overflow(void);
+/* Returns whether this frame contains an editor caret that can blink. */
+bool calculator_ui_render_with_font(d991_lcd_t *lcd, const calculator_ui_t *ui,
                                     const calculator_ui_font_provider_t *font);
 /* All public text coordinates use the lower-left line origin. Extension
    text additionally inserts one pixel between adjacent Han glyphs. */
