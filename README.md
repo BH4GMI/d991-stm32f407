@@ -15,6 +15,14 @@ D991 STM32 是一台自制的掌上科学计算器。项目围绕得力 D991CN �
 
 借鉴的重点是自然公式输入和应用操作。数值边界、舍入、显示和按键流程的对齐程度按条目记录，完整的原机兼容性仍未验证。 [CW 功能对照与验收状态](docs/ui/FX991CW_FUNCTIONS.md) · [主板硬件](docs/hardware/D991_HARDWARE_MANUAL.md)
 
+## 主板预览
+
+下图来自 2026-08-16 的 D991 PCB 制板数据。器件型号及阻容标注可在原图放大查看。 [制板文件和器件标注表](docs/hardware/pcb-2026-08-16/README.md)
+
+| 正面 · 碳膜触点 | 背面 · 元件位置 |
+| --- | --- |
+| ![D991 PCB 正面](docs/hardware/pcb-2026-08-16/pcb-top.png) | ![D991 PCB 背面及器件标注](docs/hardware/pcb-2026-08-16/pcb-bottom.png) |
+
 ## 模拟器画面
 
 | HOME 应用菜单 | 分数计算 |
