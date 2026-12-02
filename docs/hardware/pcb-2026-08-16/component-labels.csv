@@ -112,8 +112,8 @@ R23,B,Unverified,unverified,,
 R24,B,Unverified,unverified,,
 U1,B,STM32F407VGT6,2026-08-14 review list,Required,
 U2,B,GC433-TC038,2026-08-14 review list,Optional,No dedicated firmware support
-U3,B,TLV70015DDCR,2026-08-14 review list,Optional,No dedicated firmware support
-U4,B,AP2112K-3.3TRG1(MS),2026-08-14 review list,Optional,No dedicated firmware support
+U3,B,TLV70015DDCR / SOT-23-THIN (DDC 5-pin) / 1.5 V fixed LDO,2026-08-14 review list and TI datasheet,Required (compatible substitute allowed),No firmware driver required
+U4,B,AP2112K-3.3TRG1 / SOT25 (5-pin) / 3.3 V fixed LDO,2026-08-14 review list and Diodes datasheet,May omit with external 3.3 V (compatible substitute allowed),No firmware driver required
 U5,B,74AXP8T245PWJ,2026-08-14 review list,Required,
 U6,B,AT24C256CDGKRG,2026-08-14 review list,Optional,No dedicated firmware support
 U7,B,74AXP8T245PWJ,2026-08-14 review list,Required,
