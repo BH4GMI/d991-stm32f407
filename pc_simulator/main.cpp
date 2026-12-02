@@ -66,6 +66,7 @@ static ID3D11RenderTargetView *gRenderTargetView = nullptr;
 static ImFont *gFontSmall = nullptr;
 static ImFont *gFontMain = nullptr;
 static ImFont *gFontBrand = nullptr;
+static ImFont *gFontLcdIcons = nullptr;
 static ImVector<ImWchar> gGlyphRanges;
 static bool gImGuiReady = false;
 static bool gShowInternal = false;
@@ -301,20 +302,129 @@ static bool snapshot_pixel(const d991_sim_snapshot_t &snapshot, uint16_t x, uint
     return ((snapshot.framebuffer[index] >> (y & 7u)) & 1u) != 0u;
 }
 
+static void draw_lcd_icons(ImDrawList *draw, const d991_sim_snapshot_t &snapshot,
+                           ImVec2 top, float width, float height, ImU32 ink, ImU32 glass)
+{
+    static constexpr uint8_t columns[D991_LCD_ICON_COUNT] = D991_LCD_ICON_COLUMNS_INIT;
+    // The electrical column addresses select the segments. These are their
+    // visual centers across the glass, read from left to right.
+    static constexpr float centers[] = {
+        6, 14, 24, 35, 49, 63, 71, 79, 91, 104,
+        115, 122, 129, 138, 147, 154, 161, 168, 177, 186
+    };
+    static_assert(IM_ARRAYSIZE(centers) == D991_LCD_ICON_COUNT);
+    const float unit = height / 12.0f;
+    for (unsigned icon = 0; icon < D991_LCD_ICON_COUNT; ++icon) {
+        if (!snapshot_pixel(snapshot, columns[icon], 0u)) continue;
+        const ImVec2 center(top.x + width * centers[icon] / 192.0f, top.y + height * 0.53f);
+        const auto p = [&](float x, float y) {
+            return ImVec2(center.x + x * unit, center.y + y * unit);
+        };
+        const auto label = [&](const char *text, bool reverse = false) {
+            const float size = 11.0f * unit;
+            const ImVec2 bounds = gFontLcdIcons->CalcTextSizeA(size, FLT_MAX, 0.0f, text);
+            if (reverse) {
+                draw->AddRectFilled(p(-3.6f, -4.4f), p(3.6f, 4.4f), ink, unit);
+            }
+            draw->AddText(gFontLcdIcons, size,
+                          ImVec2(center.x - bounds.x * 0.5f, center.y - bounds.y * 0.51f),
+                          reverse ? glass : ink, text);
+        };
+        const auto line = [&](ImVec2 a, ImVec2 b) {
+            draw->AddLine(a, b, ink, 1.05f * unit);
+        };
+        switch (icon) {
+        case D991_LCD_ICON_SHIFT: label("S", true); break;
+        case D991_LCD_ICON_ALPHA: label("A", true); break;
+        case D991_LCD_ICON_MEMORY: label("M"); break;
+        case D991_LCD_ICON_X_INPUT:
+            draw->AddRect(p(-1.1f, -3.7f), p(5.1f, 3.7f), ink, 0.7f * unit, 0, unit);
+            line(p(-2.0f, 0.0f), p(-5.6f, 0.0f));
+            draw->AddTriangleFilled(p(-1.0f, 0.0f), p(-3.5f, 2.3f), p(-3.5f, -2.3f), ink);
+            line(p(0.8f, -1.6f), p(3.3f, 1.6f));
+            line(p(3.3f, -1.6f), p(0.8f, 1.6f));
+            break;
+        case D991_LCD_ICON_ROOT:
+            line(p(-5.9f, 0.0f), p(-3.7f, 3.6f));
+            line(p(-3.7f, 3.6f), p(-1.4f, -3.6f));
+            line(p(-1.4f, -3.6f), p(5.4f, -3.6f));
+            draw->AddRect(p(0.0f, -1.7f), p(3.5f, 2.2f), ink, 0.3f * unit, 0, 0.85f * unit);
+            line(p(2.5f, 0.3f), p(3.5f, 1.3f));
+            line(p(3.5f, 1.3f), p(5.9f, -1.0f));
+            break;
+        case D991_LCD_ICON_DEGREE: label("D", true); break;
+        case D991_LCD_ICON_RADIAN: label("R", true); break;
+        case D991_LCD_ICON_GRADIAN: label("G", true); break;
+        case D991_LCD_ICON_FIX: label("FIX"); break;
+        case D991_LCD_ICON_SCI: label("SCI"); break;
+        case D991_LCD_ICON_EXPONENT: label("E"); break;
+        case D991_LCD_ICON_I_PROMPT:
+            draw->AddCircleFilled(p(0.8f, -3.2f), 0.75f * unit, ink);
+            line(p(0.4f, -1.2f), p(-0.9f, 2.9f));
+            line(p(-0.9f, 2.9f), p(0.5f, 2.9f));
+            break;
+        case D991_LCD_ICON_IMAGINARY:
+            line(p(2.8f, -3.2f), p(-3.0f, 3.4f));
+            line(p(-3.0f, 3.4f), p(3.1f, 3.4f));
+            break;
+        case D991_LCD_ICON_HOLLOW_DOWN:
+            draw->PathLineTo(p(-1.3f, -3.7f));
+            draw->PathLineTo(p(1.3f, -3.7f));
+            draw->PathLineTo(p(1.3f, 0.1f));
+            draw->PathLineTo(p(3.0f, 0.1f));
+            draw->PathLineTo(p(0.0f, 3.6f));
+            draw->PathLineTo(p(-3.0f, 0.1f));
+            draw->PathLineTo(p(-1.3f, 0.1f));
+            draw->PathStroke(ink, ImDrawFlags_Closed, unit);
+            break;
+        case D991_LCD_ICON_LEFT:
+            draw->AddTriangleFilled(p(-3.0f, 0), p(2.3f, -3.1f), p(2.3f, 3.1f), ink);
+            break;
+        case D991_LCD_ICON_DOWN:
+            draw->AddTriangleFilled(p(-2.9f, -2.5f), p(2.9f, -2.5f), p(0, 3.1f), ink);
+            break;
+        case D991_LCD_ICON_UP:
+            draw->AddTriangleFilled(p(0, -3.1f), p(2.9f, 2.5f), p(-2.9f, 2.5f), ink);
+            break;
+        case D991_LCD_ICON_RIGHT:
+            draw->AddTriangleFilled(p(-2.3f, -3.1f), p(3.0f, 0), p(-2.3f, 3.1f), ink);
+            break;
+        case D991_LCD_ICON_PAUSE:
+            draw->AddRectFilled(p(-3.7f, -3.6f), p(3.7f, 3.6f), ink, unit);
+            draw->AddRectFilled(p(-1.9f, -2.3f), p(-0.6f, 2.3f), glass);
+            draw->AddRectFilled(p(0.6f, -2.3f), p(1.9f, 2.3f), glass);
+            break;
+        case D991_LCD_ICON_SOLAR:
+            draw->AddCircleFilled(center, 1.95f * unit, ink);
+            for (const ImVec2 &direction : {ImVec2(1, 0), ImVec2(0, 1),
+                                            ImVec2(0.7071f, 0.7071f),
+                                            ImVec2(0.7071f, -0.7071f)}) {
+                line(p(direction.x * 2.8f, direction.y * 2.8f),
+                     p(direction.x * 3.85f, direction.y * 3.85f));
+                line(p(-direction.x * 2.8f, -direction.y * 2.8f),
+                     p(-direction.x * 3.85f, -direction.y * 3.85f));
+            }
+            break;
+        }
+    }
+}
+
 static void draw_lcd(ImDrawList *draw, const d991_sim_snapshot_t &snapshot,
                      ImVec2 origin, float scale)
 {
     const ImVec2 bezel0(origin.x + 28.0f * scale, origin.y + 52.0f * scale);
-    const ImVec2 bezel1(origin.x + 532.0f * scale, origin.y + 228.0f * scale);
+    const ImVec2 bezel1(origin.x + 532.0f * scale, origin.y + 240.0f * scale);
     const ImVec2 lcd0(origin.x + 40.0f * scale, origin.y + 60.0f * scale);
-    const ImVec2 lcd1(origin.x + 520.0f * scale, origin.y + 220.0f * scale);
+    const ImVec2 lcd1(origin.x + 520.0f * scale, origin.y + 232.0f * scale);
+    const ImU32 glass = IM_COL32(199, 216, 183, 255);
+    const ImU32 ink = IM_COL32(25, 34, 26, 255);
     draw->AddRectFilled(ImVec2(bezel0.x + 2.0f * scale, bezel0.y + 4.0f * scale),
                         ImVec2(bezel1.x + 2.0f * scale, bezel1.y + 4.0f * scale),
                         IM_COL32(11, 14, 13, 180), 6.0f * scale);
     draw->AddRectFilled(bezel0, bezel1, IM_COL32(21, 25, 23, 255), 6.0f * scale);
     draw->AddRectFilled(lcd0, lcd1,
                         snapshot.powered_off ? IM_COL32(150, 160, 142, 255)
-                                             : IM_COL32(199, 216, 183, 255),
+                                             : glass,
                         2.0f * scale);
     draw->AddRect(lcd0, lcd1, IM_COL32(101, 114, 96, 255), 2.0f * scale,
                   0, std::max(1.0f, scale));
@@ -328,10 +438,14 @@ static void draw_lcd(ImDrawList *draw, const d991_sim_snapshot_t &snapshot,
     }
     if (!snapshot.display_enabled || snapshot.powered_off) return;
 
-    const float pixel_w = (lcd1.x - lcd0.x) / static_cast<float>(D991_LCD_WIDTH);
-    const float pixel_h = (lcd1.y - lcd0.y) / static_cast<float>(D991_LCD_RAM_HEIGHT);
+    const float width = lcd1.x - lcd0.x;
+    const float icon_height = 14.5f * scale;
+    const float dots_top = lcd0.y + icon_height;
+    const float pixel_w = width / static_cast<float>(D991_LCD_WIDTH);
+    const float pixel_h = (lcd1.y - dots_top) / static_cast<float>(D991_LCD_GRAPHICS_HEIGHT);
     draw->PushClipRect(lcd0, lcd1, true);
-    for (uint8_t y = 0u; y < D991_LCD_RAM_HEIGHT; ++y) {
+    draw_lcd_icons(draw, snapshot, lcd0, width, icon_height, ink, glass);
+    for (uint8_t y = 1u; y < D991_LCD_RAM_HEIGHT; ++y) {
         uint16_t x = 0u;
         while (x < D991_LCD_WIDTH) {
             while (x < D991_LCD_WIDTH && !snapshot_pixel(snapshot, x, y)) ++x;
@@ -339,10 +453,10 @@ static void draw_lcd(ImDrawList *draw, const d991_sim_snapshot_t &snapshot,
             while (x < D991_LCD_WIDTH && snapshot_pixel(snapshot, x, y)) ++x;
             if (start < x) {
                 const ImVec2 p0(lcd0.x + static_cast<float>(start) * pixel_w,
-                                lcd0.y + static_cast<float>(y) * pixel_h);
+                             dots_top + static_cast<float>(y - 1u) * pixel_h);
                 const ImVec2 p1(lcd0.x + static_cast<float>(x) * pixel_w + 0.15f,
-                                lcd0.y + static_cast<float>(y + 1u) * pixel_h + 0.15f);
-                draw->AddRectFilled(p0, p1, IM_COL32(25, 34, 26, 255));
+                             dots_top + static_cast<float>(y) * pixel_h + 0.15f);
+            draw->AddRectFilled(p0, p1, ink);
             }
         }
     }
@@ -671,6 +785,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE, LPSTR, int show)
     if (gFontSmall == nullptr || gFontMain == nullptr || gFontBrand == nullptr) {
         gFontSmall = gFontMain = gFontBrand = io.Fonts->AddFontDefault();
     }
+    gFontLcdIcons = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeuib.ttf", 40.0f);
+    if (gFontLcdIcons == nullptr) gFontLcdIcons = gFontBrand;
     ImGui_ImplWin32_Init(window);
     ImGui_ImplDX11_Init(gDevice, gDeviceContext);
     gImGuiReady = true;

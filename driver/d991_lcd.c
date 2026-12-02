@@ -10,12 +10,7 @@
 #define D991_CMD_COLUMN_HIGH(x) ((uint8_t)(0x10u | (((x) >> 4u) & 0x0fu)))
 #define D991_CMD_PAGE(x)        ((uint8_t)(0xb0u | ((x) & 0x0fu)))
 
-const uint8_t d991_lcd_icon_columns[D991_LCD_ICON_COUNT] = {
-    7u, 15u, 23u, 31u, 47u,
-    55u, 63u, 71u, 79u, 87u,
-    95u, 103u, 111u, 127u, 135u,
-    143u, 151u, 159u, 175u, 183u
-};
+const uint8_t d991_lcd_icon_columns[D991_LCD_ICON_COUNT] = D991_LCD_ICON_COLUMNS_INIT;
 
 static const uint8_t init_sequence_1[] = {
     0x88u, 0x88u, 0x88u, 0x88u, 0x93u, 0xe3u,

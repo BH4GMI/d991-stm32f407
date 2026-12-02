@@ -15,6 +15,8 @@ extern "C" {
 #define D991_LCD_PAGES               8u
 #define D991_LCD_FRAMEBUFFER_SIZE 1536u
 #define D991_LCD_ICON_COUNT          20u
+#define D991_LCD_ICON_COLUMNS_INIT   {7u, 15u, 23u, 31u, 47u, 55u, 63u, 71u, 79u, 87u, \
+                                      95u, 103u, 111u, 127u, 135u, 143u, 151u, 159u, 175u, 183u}
 
 typedef enum {
     D991_LCD_OK = 0,

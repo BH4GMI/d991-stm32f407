@@ -80,7 +80,7 @@ $sim = 'pc_simulator/build_current/d991_sim_cli.exe'
 
 默认输出一行 UTF‑8 JSON，`lcd.children` 是 LCD 上的文本项，包含横坐标、基线、墨色和内容。
 坐标来自固件绘字路径，文字、公式输入与结果可直接断言。曲线、图标和部分公式图元用
-`--bmp` 导出真实 192×64 像素检查。
+`--bmp` 导出真实 192×64 像素检查。Windows 图形界面把显存首行的 20 个状态位绘制成可缩放的 LCD 图标，正文继续显示 192×63 点阵。
 `--each` 每步输出一行 JSON，`--bmp` 始终保存最后一帧。没有按键时读开机画面。
 
 仿真回归使用 `ctest --test-dir pc_simulator/build_current --output-on-failure`。
