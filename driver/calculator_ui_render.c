@@ -2114,10 +2114,13 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
         }
         {
             uint16_t top = ui->verify_enabled ? 15u : 0u;
-            uint16_t pitch = ui->verify_enabled ? 12u : 10u;
+            uint16_t header_pitch = ui->verify_enabled ? 12u : 10u;
+            uint16_t body_top = (uint16_t)(top + header_pitch);
+            uint16_t body_pitch = ui->verify_enabled ? 12u : 11u;
             uint8_t visible = ui->verify_enabled ? CALCULATOR_UI_RESULT_ROWS :
                                                  CALCULATOR_UI_TABLE_VISIBLE_ROWS;
-            int16_t bottom = (int16_t)(top + pitch * (visible + 1u) - 1u);
+            int16_t bottom = (int16_t)(body_top + body_pitch * visible);
+            int16_t vertical_end = ui->verify_enabled ? (int16_t)(bottom - 1) : bottom;
             char selected_value[80] = "";
             bool has_g = ui->table_type == 1u &&
                 (ui->advanced_fields[1][0] != '\0' || ui->verify_enabled);
@@ -2127,30 +2130,40 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
             for (column = 0u; column < columns; ++column) {
                 const char *label = column == 0u ? "x" : column == 1u ?
                     ui->table_type == 2u ? "g(x)" : "f(x)" : "g(x)";
-                calculator_ui_rect_t cell=numeric_grid_cell_with_pitch(top,pitch,columns,0,column+1);
+                calculator_ui_rect_t cell = numeric_grid_cell_with_pitch(
+                    top, header_pitch, columns, 0u, column + 1u);
                 numeric_grid_header(lcd,cell,label,font);
-                d991_lcd_draw_line(lcd,(int16_t)(cell.x-1),(int16_t)top,(int16_t)(cell.x-1),bottom,true);
+                d991_lcd_draw_line(lcd, (int16_t)(cell.x - 1), (int16_t)top,
+                    (int16_t)(cell.x - 1), vertical_end, true);
             }
-            {
-                calculator_ui_rect_t header=numeric_grid_cell_with_pitch(top,pitch,columns,0,0);
-                d991_lcd_draw_line(lcd,0,(int16_t)(header.y-1),191,(int16_t)(header.y-1),true);
-                for(row=0;row<=visible;++row) {
-                    calculator_ui_rect_t cell=numeric_grid_cell_with_pitch(top,pitch,columns,row,0);
-                    int16_t rule=(int16_t)(cell.y+cell.height);
-                    if(rule<(int16_t)D991_LCD_GRAPHICS_HEIGHT)d991_lcd_draw_line(lcd,0,rule,191,rule,true);
+            if (ui->verify_enabled)
+                d991_lcd_draw_line(lcd, 0, (int16_t)top, 191, (int16_t)top, true);
+            /* Stop the rules around the selected cell to leave a clear border. */
+            calculator_ui_rect_t focus_cell = numeric_grid_cell_with_pitch(
+                body_top, body_pitch, columns, 0u, 1u);
+            for (row = 0u; row <= visible; ++row) {
+                int16_t rule = (int16_t)(body_top + body_pitch * row);
+                if (!ui->verify_enabled && row <= 1u) {
+                    d991_lcd_draw_line(lcd, 0, rule, (int16_t)(focus_cell.x - 1), rule, true);
+                    d991_lcd_draw_line(lcd, (int16_t)(focus_cell.x + focus_cell.width),
+                        rule, 191, rule, true);
+                } else if (rule < (int16_t)D991_LCD_GRAPHICS_HEIGHT) {
+                    d991_lcd_draw_line(lcd, 0, rule, 191, rule, true);
                 }
             }
             for (row = 0u; row < visible && *position != '\0'; ++row) {
                 const char *end = strchr(position,'\n');
                 const char *part = position;
-                calculator_ui_rect_t index_cell=numeric_grid_cell_with_pitch(top,pitch,columns,row+1,0);
+                calculator_ui_rect_t index_cell = numeric_grid_cell_with_pitch(
+                    body_top, body_pitch, columns, row, 0u);
                 size_t remaining = end == NULL ? strlen(position) : (size_t)(end-position);
                 (void)snprintf(line,sizeof(line),"%u",(unsigned)ui->table_row+row+1u);
                 numeric_grid_header(lcd,index_cell,line,font);
                 for (column = 0u; column < columns; ++column) {
                     const char *separator = column == 0u ? memchr(part,':',remaining) : memchr(part,',',remaining);
                     size_t length = separator == NULL ? remaining : (size_t)(separator-part);
-                    calculator_ui_rect_t cell=numeric_grid_cell_with_pitch(top,pitch,columns,row+1,column+1);
+                    calculator_ui_rect_t cell = numeric_grid_cell_with_pitch(
+                        body_top, body_pitch, columns, row, column + 1u);
                     bool selected = row == 0u &&
                         (ui->verify_enabled ?
                          ui->format_selection == column : column == 0u);
@@ -2161,8 +2174,15 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
                     localize_decimal_point(ui, line);
                     if (selected && !ui->verify_enabled)
                         (void)snprintf(selected_value, sizeof(selected_value), "%s", line);
-                    if (selected)
-                        d991_lcd_fill_rect(lcd,cell.x,cell.y,cell.width,cell.height,true);
+                    if (!ui->verify_enabled) {
+                        if (selected)
+                            d991_lcd_fill_rect(lcd, (int16_t)(cell.x + 1), cell.y,
+                                (uint16_t)(cell.width - 2u), cell.height, true);
+                        cell.x += 2;
+                        cell.width -= 4u;
+                    } else if (selected) {
+                        d991_lcd_fill_rect(lcd, cell.x, cell.y, cell.width, cell.height, true);
+                    }
                     draw_numeric_cell(lcd,cell,line,font,!selected,
                         ui->table_cell_editing&&row==0&&selected,ui->cursor_visible,true,NULL);
                     if (separator == NULL) break;
@@ -2171,8 +2191,12 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
                 if (end == NULL) break;
                 position=end+1;
             }
-            if (selected_value[0] != '\0')
-                draw_large_numeric_value(lcd, calculator_ui_rect(2, 51, 188, 12), selected_value, font);
+            if (selected_value[0] != '\0') {
+                calculator_ui_rect_t footer = calculator_ui_rect(2, (int16_t)(bottom + 1), 188,
+                    (uint16_t)(D991_LCD_GRAPHICS_HEIGHT - bottom - 1));
+                draw_numeric_cell_in_font(lcd, footer, selected_value, font,
+                    true, false, false, true, NULL, CALCULATOR_UI_TEXT_FONT_SCRIPT);
+            }
         }
         return;
     } else if (ui->app == CALCULATOR_UI_APP_EQUATION &&
