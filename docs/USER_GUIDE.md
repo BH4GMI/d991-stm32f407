@@ -40,11 +40,11 @@
 
 ### 1 计算
 
-1. 输入 `1 ÷ 2 + 1 ÷ 3`，按 `=`。数学输出模式显示精确结果 `5/6`。
+1. 在数学输入模式下，用根号模板输入 `3² + 4²`，按右方向键移出根号，再加上 `(2/3)²`，其中 `2/3` 用分数模板输入。按 `=` 后，数学输出模式显示精确值 `49/9`。
 2. 需要小数时按 `S⇔D` 并选择小数，或按 `SHIFT + =` 求近似值。
 3. 可用 `Ans` 继续计算，或用上下键找回本应用内的历史算式。用左右键回到算式中间修改。
 
-![计算应用显示算式 1÷2＋1÷3 和精确结果 5/6](images/d991-calculation.png)
+![计算应用同时排版根号、分数和上标，显示精确结果 49/9](images/d991-calculation.png)
 
 分数、根式、指数及积分等模板用方向键进入各槽位或移出模板，再执行整条算式。三角函数取当前角度单位。排列组合、双曲函数、科学常数和单位换算可从 `OPTN` 的相应目录选取。
 
@@ -172,7 +172,7 @@ pc_simulator/run_simulator.cmd
 New-Item -ItemType Directory -Force tmp | Out-Null
 $sim = 'pc_simulator/build_current/d991_sim_cli.exe'
 & $sim --bmp tmp/home.bmp MENU
-& $sim --bmp tmp/calculation.bmp 1 DIV 2 + 1 DIV 3 EXE
+& $sim --bmp tmp/calculation.bmp SQRT 3 SQUARE + 4 SQUARE RIGHT + '(' FRAC 2 DOWN 3 RIGHT ')' SQUARE EXE
 & $sim --bmp tmp/matrix.bmp MENU 4 1 2 2 2 EXE 1 EXE 1 EXE 1 EXE
 & $sim --bmp tmp/table.bmp MENU 7 X SQUARE EXE EXE NEG 1 EXE 1 EXE . 5 EXE EXE
 ```

@@ -17,17 +17,17 @@ D991 STM32 是一台自制的掌上科学计算器。项目围绕得力 D991CN �
 
 ## 主板预览
 
-下图来自 2026-08-16 的 D991 PCB 制板数据。器件型号及阻容标注可在原图放大查看。芯片必装项为 MCU 和两颗 LCD 电平转换芯片，其余芯片为可选，当前开源固件未适配可选外设。 [制板文件和器件标注表](docs/hardware/pcb-2026-08-16/README.md)
+下图来自 2026-08-16 的 D991 PCB 制板数据。可按位号在器件表查询型号、阻容封装与数值。芯片必装项为 MCU 和两颗 LCD 电平转换芯片，其余芯片为可选，当前开源固件未适配可选外设。 [Gerber 与钻孔文件](docs/hardware/pcb-2026-08-16/README.md) · [器件表](docs/hardware/pcb-2026-08-16/COMPONENTS.md)
 
 | 正面 · 碳膜触点 | 背面 · 元件位置 |
 | --- | --- |
-| ![D991 PCB 正面](docs/hardware/pcb-2026-08-16/pcb-top.png) | ![D991 PCB 背面及器件标注](docs/hardware/pcb-2026-08-16/pcb-bottom.png) |
+| ![D991 PCB 正面](docs/hardware/pcb-2026-08-16/pcb-top.png) | ![D991 PCB 背面及位号](docs/hardware/pcb-2026-08-16/pcb-bottom.png) |
 
 ## 模拟器画面
 
-| HOME 应用菜单 | 分数计算 |
+| HOME 应用菜单 | 复杂公式渲染 |
 | --- | --- |
-| ![D991 HOME 应用菜单](docs/images/d991-home.png) | ![计算应用显示精确结果 5/6](docs/images/d991-calculation.png) |
+| ![D991 HOME 应用菜单](docs/images/d991-home.png) | ![根号覆盖两项平方和，外加分数的平方，精确结果为 49/9](docs/images/d991-calculation.png) |
 
 | 控制工程首页 | Q10 Bode 幅值图 |
 | --- | --- |
