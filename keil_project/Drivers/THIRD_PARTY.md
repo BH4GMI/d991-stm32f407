@@ -14,4 +14,4 @@
 - `CMSIS/Device/ST/STM32F4xx/LICENSE.md`
 - `STM32F4xx_HAL_Driver/LICENSE.md`
 
-工程只保留 STM32F407 构建所需的头文件、模板和 HAL 源文件；版本表中的提交用于追溯完整上游内容。
+工程保留 STM32F407 的 GNU Arm 头文件、启动模板和 HAL 源文件。版本表中的提交用于追溯完整上游内容，裁剪记录见[第三方来源与 STM32 SDK](../../docs/VENDOR_SOURCES.md)。

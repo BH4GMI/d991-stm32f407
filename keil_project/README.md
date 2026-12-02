@@ -1,6 +1,6 @@
 # D991 STM32F407 固件
 
-正式目标为 `D991_F407`，使用 GNU Arm、CMake 和 Ninja 构建，并链接 Rust 的 `libd991_ffi.a`。在仓库根目录执行以下命令。
+正式目标为 `D991_F407`，使用 GNU Arm、CMake 和 Ninja 构建，并链接 Rust 的 `libd991_ffi.a`。`keil_project/` 是固件源码的现有路径。正式固件和三个 LCD 诊断目标均通过下述 GNU Arm 流程构建。在仓库根目录执行以下命令。
 
 ```powershell
 rustup target add thumbv7em-none-eabihf
@@ -47,4 +47,4 @@ cmake --build keil_project/gcc_lcd_test --target D991_LCD_TEST D991_LCD_IO_TOGGL
 
 ## 历史资料
 
-旧版完整 Keil 工程与生成脚本已移入[本地归档](../docs/DOCUMENTATION.md#本地归档)。旧版 FreeRTOS、TF、EEPROM 和外置程序包的调试记录见 [烧录记录](PROGRAM_RECORD.md)。
+旧版 Keil uVision 工程、工程选项、分散加载文件和配套脚本已移入[本地归档](../docs/DOCUMENTATION.md#本地归档)。旧版 FreeRTOS、TF、EEPROM 和外置程序包的调试记录见 [烧录记录](PROGRAM_RECORD.md)。
