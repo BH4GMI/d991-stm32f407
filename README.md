@@ -19,7 +19,7 @@ D991 STM32 是一台基于得力 D991 改造的图形科学计算器。它复用
 
 下图来自 2026-08-16 的 D991 PCB 制板数据。可按位号在器件表查询型号、阻容封装与数值。芯片必装项为 MCU 和两颗 LCD 电平转换芯片，其余芯片为可选，当前开源固件未适配可选外设。 [Gerber 与钻孔文件](docs/hardware/pcb-2026-08-16/README.md) · [器件表](docs/hardware/pcb-2026-08-16/COMPONENTS.md)
 
-| 正面 · 碳膜触点 | 背面 · 元件位置 |
+| 正面 · 按键裸露焊盘 | 背面 · 元件位置 |
 | --- | --- |
 | ![D991 PCB 正面](docs/hardware/pcb-2026-08-16/pcb-top.png) | ![D991 PCB 背面及位号](docs/hardware/pcb-2026-08-16/pcb-bottom.png) |
 
