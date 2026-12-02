@@ -182,14 +182,17 @@ if(NOT result STREQUAL "00000000000000000000000000100000")
     message(FATAL_ERROR "HEX key, direct F input or BIN conversion failed: ${base}")
 endif()
 
-run_cli(table --each MENU 7 X SQUARE EXE EXE NEG 1 EXE 1 EXE . 5 EXE EXE)
+run_cli(table --each MENU 7 X SQUARE EXE EXE NEG 1 EXE 1 EXE . 5 EXE EXE DOWN DOWN)
 string(REPLACE "\n" ";" table_steps "${table}")
 list(GET table_steps 13 table_confirmed)
 list(GET table_steps 14 table)
+list(GET table_steps 16 table_scrolled)
 string(JSON range_screen GET "${table_confirmed}" lcd screen)
 string(JSON screen GET "${table}" lcd screen)
+string(JSON visible_elements LENGTH "${table}" lcd children)
+string(JSON last_row GET "${table_scrolled}" lcd children 8 text)
 if(NOT range_screen EQUAL 10 OR NOT table_confirmed MATCHES "步长.*[.]5" OR
-   NOT screen EQUAL 13 OR
+   NOT screen EQUAL 13 OR NOT visible_elements EQUAL 12 OR NOT last_row STREQUAL "5" OR
    NOT table MATCHES "0[.]25" OR table MATCHES "g[(]x[)]")
     message(FATAL_ERROR "Function, range, step or single-function table failed: ${table}")
 endif()

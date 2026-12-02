@@ -20,7 +20,7 @@ extern "C" {
    side) plus 2 blank rows, i.e. a 16 px pitch. */
 #define CALCULATOR_UI_ADVANCED_ROWS         3u
 #define CALCULATOR_UI_RESULT_ROWS           3u
-#define CALCULATOR_UI_TABLE_VISIBLE_ROWS    4u
+#define CALCULATOR_UI_TABLE_VISIBLE_ROWS    3u
 #define CALCULATOR_UI_SETUP_CONTRAST_INDEX  6u
 #define CALCULATOR_UI_SETUP_STORAGE_INDEX   8u
 #define CALCULATOR_UI_SETUP_FREQUENCY_INDEX 9u

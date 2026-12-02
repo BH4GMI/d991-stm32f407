@@ -2114,9 +2114,9 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
         }
         {
             uint16_t top = ui->verify_enabled ? 15u : 0u;
-            uint16_t header_pitch = ui->verify_enabled ? 12u : 10u;
+            uint16_t header_pitch = ui->verify_enabled ? 12u : 11u;
             uint16_t body_top = (uint16_t)(top + header_pitch);
-            uint16_t body_pitch = ui->verify_enabled ? 12u : 11u;
+            uint16_t body_pitch = 12u;
             uint8_t visible = ui->verify_enabled ? CALCULATOR_UI_RESULT_ROWS :
                                                  CALCULATOR_UI_TABLE_VISIBLE_ROWS;
             int16_t bottom = (int16_t)(body_top + body_pitch * visible);
@@ -2194,8 +2194,7 @@ static void render_advanced_result(d991_lcd_t *lcd, const calculator_ui_t *ui,
             if (selected_value[0] != '\0') {
                 calculator_ui_rect_t footer = calculator_ui_rect(2, (int16_t)(bottom + 1), 188,
                     (uint16_t)(D991_LCD_GRAPHICS_HEIGHT - bottom - 1));
-                draw_numeric_cell_in_font(lcd, footer, selected_value, font,
-                    true, false, false, true, NULL, CALCULATOR_UI_TEXT_FONT_SCRIPT);
+                draw_numeric_cell(lcd, footer, selected_value, font, true, false, false, true, NULL);
             }
         }
         return;
