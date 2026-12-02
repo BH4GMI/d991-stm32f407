@@ -1,6 +1,6 @@
 # D991 STM32 图形科学计算器
 
-D991 STM32 是一台自制的掌上科学计算器。项目围绕得力 D991CN 系列的点阵 LCD 和碳膜键盘设计 STM32F407VGTX 主板，并自行实现计算、界面与状态存储。它提供 ClassWiz 风格的日常科学计算，还能在本机完成控制工程题目的分步推导和绘图。
+D991 STM32 是一台基于得力 D991 改造的图形科学计算器。它复用得力 D991 的外壳、屏幕和键盘，搭配自制的 STM32F407VGTX 主板。固件参考 Casio fx-991CN CW 的公式输入、菜单和计算流程，自行实现科学计算，并加入控制工程分步解题和绘图。
 
 本文用 **D991 STM32** 指本项目，用 **fx-991 原机** 指 Casio 成品。功能对照以 **fx-991CN CW 第一代**为准。fx-991 系列的其他代际和地区型号可能有不同的应用配置。 [Casio 官方应用清单](https://support.casio.com/global/cn/calc/manual/fx-991CNCW_999CNCW_cn/calculator_apps_and_menus/calculator_apps.html)
 
@@ -27,7 +27,7 @@ D991 STM32 是一台自制的掌上科学计算器。项目围绕得力 D991CN �
 
 | HOME 应用菜单 | 复杂公式渲染 |
 | --- | --- |
-| ![D991 HOME 应用菜单](docs/images/d991-home.png) | ![根号覆盖两项平方和，外加分数的平方，精确结果为 49/9](docs/images/d991-calculation.png) |
+| ![D991 HOME 应用菜单](docs/images/d991-home.png) | ![复合分式的分子含根式与幂，分母含嵌套分式，精确结果为 56/5](docs/images/d991-calculation.png) |
 
 | 控制工程首页 | Q10 Bode 幅值图 |
 | --- | --- |
