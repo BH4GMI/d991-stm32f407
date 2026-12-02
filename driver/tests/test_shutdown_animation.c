@@ -41,13 +41,13 @@ int main(void)
     assert(d991_shutdown_animation_steps() == 1u);
     assert(d991_shutdown_animation_delay_ms(0u) == 660u);
     assert(d991_shutdown_animation_decode(0u, frame, sizeof(frame)));
-    assert(fnv1a(frame, sizeof(frame)) == 0xee950eebu);
-    assert(black_pixels(frame) == 3345u);
-    /* Read pixels in LCD page order and check the margins of the logo. */
-    for (unsigned page = 0u; page < 8u; ++page) {
+    assert(fnv1a(frame, sizeof(frame)) == 0x7b48f388u);
+    assert(black_pixels(frame) == 1590u);
+    /* Check the native logo bounds and the blank hardware indicator row. */
+    for (unsigned y = 0u; y < 64u; ++y) {
         for (unsigned x = 0u; x < 192u; ++x) {
-            if (page < 2u || page >= 6u || x < 4u || x >= 188u)
-                assert(frame[page * 192u + x] == 0u);
+            if (y < 22u || y >= 44u || x < 37u || x >= 164u)
+                assert((frame[(y / 8u) * 192u + x] & (1u << (y % 8u))) == 0u);
         }
     }
     assert(d991_shutdown_animation_decode(0u, scratch, sizeof(scratch)));

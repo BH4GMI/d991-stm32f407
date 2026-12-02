@@ -1,7 +1,8 @@
 # D991 STM32 使用手册
 
-本手册适用于 D991 STM32 实机与 Windows QEMU 模拟器。D991 STM32 沿用 fx-991 系列的科学计算操作习惯，按项目自己的键位提供十个 HOME 应用、ROM 内置控制工程解题及交互绘图。fx-991CW 原机的菜单编号和按键组合可能不同。以下截图均取自模拟器的 192×64 LCD 帧。
+D991 STM32 复用得力 D991 的外壳、屏幕和键盘，使用自制的 STM32F407 主板和本项目固件。科学计算流程参考 Casio fx-991CN CW，应用编号、快捷键和控制工程入口以本手册为准。图示取自 Windows 模拟器运行的 D991 固件，LCD 顶栏显示状态图标，下方显示 192×63 点阵。
 
+- [首次使用](#首次使用)
 - [开关机和按键](#开关机和按键)
 - [十个 HOME 应用](#十个-home-应用)
 - [控制工程](#控制工程)
@@ -9,9 +10,25 @@
 - [Windows 模拟器](#windows-模拟器)
 - [常见问题](#常见问题)
 
+## 首次使用
+
+### Windows 模拟器
+
+1. 安装 Windows x64 版 QEMU，把 `qemu-system-arm.exe` 所在目录加入 PATH。在新开的 PowerShell 中执行 `qemu-system-arm --version` 确认可用。
+2. 下载并完整解压 Windows x64 模拟器 ZIP 到可写目录。双击其中的 `d991_pc_simulator.exe`。同一目录下的 `d991_sim_cli.exe` 可用于批量按键。 [下载发布包](https://github.com/BH4GMI/d991-stm32f407/releases/latest)
+3. 在计算页面试算 `1 + 2 =`。可点按窗口内的键帽，也可用电脑键盘输入数字、方向键和 Enter。
+
+### 改装实机
+
+1. 按主板接线表安装原装屏幕和键盘薄膜，核对 3.3 V 主电源和 U3 输出的 1.5 V LCD 电源。 [主板接线](hardware/D991_HARDWARE_MANUAL.md) · [PCB 器件与 J1 调试接口](hardware/pcb-2026-08-16/COMPONENTS.md#j1-调试接口)
+2. 使用 CMSIS-DAP 和 [固件构建与烧录说明](../keil_project/README.md) 的流程。发布页的 `D991_F407.hex` 用于烧录，`D991_F407.elf` 用于带符号的调试和读屏。使用地址感知的方式编程，保留内部 Flash 的状态存储扇区 1/2。
+3. 编程完成并释放复位后按 `ON`。首次开机可在系统设置中调整对比度和语言。 [固件与校验文件](https://github.com/BH4GMI/d991-stm32f407/releases/latest)
+
 ## 开关机和按键
 
-实机按 `ON` 开机，按 `SHIFT + AC` 保存状态并关机。桌面模拟器用键盘 `Home` 发出 ON 操作。进入应用后按 `MENU` 可打开 HOME，用方向键选应用，再按 `=` 确认。按 `AC` 可关闭浮层或清除未确认的输入，输入已空时再按一次回上一级。
+实机按 `ON` 开机。桌面模拟器用窗口内的 `ON` 键或电脑键盘的 Home。先按 `SHIFT` 再按 `AC`，屏幕短暂显示关机画面，随后保存设置并熄屏。
+
+按 `MENU` 打开 HOME，方向键选应用，按 `=` 进入。也可按菜单编号快捷进入。编辑时按 `DEL` 删除一个符号。按 `AC` 依次关闭浮层、清除未确认输入、返回上一级。
 
 ![HOME 应用菜单，选中计算](images/d991-home.png)
 
@@ -27,6 +44,8 @@
 | `ALPHA → SHIFT → =` | S 和 A 同时亮起时按等号，直达控制工程 |
 
 实体键、第二功能和字母位置见[键盘布局](hardware/KEYPAD_LAYOUT.md)。
+
+顶栏的 `S` 和 `A` 分别提示 SHIFT、ALPHA 已锁存。两者可同时点亮。`D`、`R`、`G` 对应度、弧度和百分度。`FIX`、`SCI` 对应定点小数和科学记数显示。上下箭头提示有可查看的历史项。
 
 ## 十个 HOME 应用
 
@@ -46,7 +65,7 @@
 
 ![计算应用显示嵌套分式、根号及上标，精确结果为 56/5](images/d991-calculation.png)
 
-分数、根式、指数及积分等模板用方向键进入各槽位或移出模板，再执行整条算式。三角函数取当前角度单位。排列组合、双曲函数、科学常数和单位换算可从 `OPTN` 的相应目录选取。
+分数、根式、指数及积分等模板用方向键进入各槽位或移出模板，再执行整条算式。三角函数取当前角度单位。排列组合、双曲函数、科学常数和单位换算可从 `OPTN` 的相应目录选取。计算结果过长时先退出格式菜单，再按方向键查看可滚动内容。
 
 要重复计算同一个含变量的公式，输入如 `3A+B` 后按 `CALC`，在提示处依次填入 `A=5`、`B=10`，确认得到 `25`。需要保存单个数值时，用 `STO` 进入变量页并选择目标。用 `ALPHA` 加对应字母键或变量入口插入变量。可通过 `M+` 进入 f/g 函数入口，按页面提示定义或调用。
 
@@ -88,7 +107,7 @@
 
 ![模拟器的 LCD 状态图标和函数数表，选中 x=−0.5，同行的 f(x)=0.25](images/d991-table.png)
 
-步长须为正，起点须小于或等于终点。只显示一个函数时最多 45 行，同时显示 f 和 g 时最多 30 行。范围过大时可缩短区间或增大步长。
+底部显示当前所选值。三行是屏幕可见范围，继续向下会滚动到后续结果。步长须为正，起点须小于或等于终点。生成范围内只显示一个函数时最多 45 行，同时显示 f 和 g 时最多 30 行。范围过大时可缩短区间或增大步长。
 
 ### 8 方程与函数
 
@@ -118,12 +137,15 @@
 
 ### 从题目到图形
 
-1. 在目录中选题。需要输入的题目会显示字段。按 `=` 确认当前值并进入下一项。
-2. 解答用上下键阅读，长公式可用左右键平移。图示为 Q10 的单点频响，示例取 `L(s)=1/(1+s)`，角频率为 1 rad/s。
+用 Q10 计算 `L(s)=1/(1+s)` 在 1 rad/s 处的频率响应。
+
+1. 打开控制工程，进入「Nyquist 图 → 幅频相频与实轴交点」，在 Q10 题面按 `=` 开始代入。
+2. 分子填 `1`，分母填 `1/1`，观测角频率填 `1`。每项用 `=` 确认。系数按升幂输入，分母的 `1/1` 表示常数项和一次项系数都为 1。
+3. 用上下键阅读代入和结论，左右键平移长公式。该点的幅值约为 −3.01 dB，相位为 −45°。
 
    ![Q10 频响解答首屏，显示传递函数和代入步骤](images/d991-control-result.png)
 
-3. 在带图的解答页按 `=` 进入绘图。幅值图的纵轴以 dB 为单位，相位图以度（`deg`）为单位。横轴是对数角频率，单位为 rad/s。下图的幅值刻度为 0、−20、−40 dB，角频率刻度为 0.01、1、100 rad/s。
+4. 在解答页按 `=` 进入绘图，用 `0` 切到 Bode 幅值。幅值纵轴以 dB 为单位，相位纵轴以度（`deg`）为单位，横轴为对数角频率，单位是 rad/s。
 
    ![Q10 的 Bode 幅值图，横轴为对数角频率，纵轴为幅值 dB](images/d991-control-bode.png)
 
@@ -148,34 +170,50 @@
 | 系统设置 | 对比度、语言、普通或小号多行字体。语言会影响 HOME 和设置等界面，部分页面保留中文。设备工具下有内部存储管理、频率设置和性能测试 |
 | 复位 | 分为设置与数据、变量存储器和全部初始化。阅读确认页后再执行，按 AC 可取消 |
 
-例如显示三位小数，打开计算设置的显示格式，选择 Fix，再选 3。返回计算页，输入 `100÷7` 并使用近似结果，屏幕显示 `14.286`。
+例如显示三位小数，打开计算设置的显示格式，选择 Fix，再选 3。返回计算页，输入 `100÷7`，按 `SHIFT + =` 显示 `14.286`。
 
-- **日常关机**用 `SHIFT + AC`。内部 Flash 用来保存显示和计算设置等数据。矩阵和向量定义可跨应用使用。关机或重新启动会清除矩阵、向量、标量变量及 Ans。离开所属应用会清除相应的 `MatAns` 或 `VctAns`。需要留档的数据请在关机前记录。
-- **清标量变量和 Ans**可选「变量存储器」，保留当前计算设置及矩阵、向量定义。
-- **恢复计算设置并清理应用数据**可选「设置 & 数据」，会清除矩阵、向量等应用状态，保留语言、对比度与已有标量存储。
-- **全部初始化**还会清除标量存储。初始化后仍保留语言和对比度。
+### 数据保留与清除
 
-供维护时查阅的记录格式及保存时机见[内部 Flash 存储说明](firmware/CALCULATOR_STORAGE.md)。
+| 操作 | 效果 |
+| --- | --- |
+| 切换应用 | 矩阵和向量定义可跨应用使用。离开所属应用时清除对应的 `MatAns` 或 `VctAns` |
+| 日常关机或重新开机 | 显示和计算设置由内部 Flash 保存。标量变量、Ans、矩阵和向量按电源周期清除 |
+| 复位 → 设置 & 数据 | 恢复计算设置，清除矩阵、向量等应用状态。保留语言、对比度和标量变量 |
+| 复位 → 变量存储器 | 清除标量变量和 Ans，保留计算设置以及矩阵和向量定义 |
+| 复位 → 全部初始化 | 清除设置和应用数据，包括标量变量。保留语言和对比度 |
+
+复位前可在确认页按 `AC` 取消。需要留档的计算数据请在关机或复位前记录。桌面模拟器可在退出后备份与 EXE 同级的 `calculator-flash.bin`。存储布局和写入时机见[内部 Flash 存储说明](firmware/CALCULATOR_STORAGE.md)。
 
 ## Windows 模拟器
 
-模拟器运行 QEMU 版 D991 固件，可用桌面窗口或批量按键 CLI。按[模拟器说明](../pc_simulator/README.md)安装项目工具链、QEMU 和 Dear ImGui，从仓库根目录构建并启动。
+### 桌面按键与显示
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File pc_simulator/qemu/build_pc.ps1
-pc_simulator/run_simulator.cmd
-```
+| 电脑按键 | 计算器操作 |
+| --- | --- |
+| 数字、方向键、Enter | 输入数字、移动光标或选项、按等号 |
+| Backspace 或 Delete / Esc | DEL / AC |
+| F1 / F2 / F3 | SHIFT / ALPHA / MENU |
+| F4 / F5 | OPTN / CALC |
+| Home 或 F12 | ON，执行模拟硬件复位 |
+| Ctrl+I | 查看当前固件状态、最近输入和控制工程数据 |
 
-桌面版状态保存在 `pc_simulator/build_current/calculator-flash.bin`。在命令行可用 `--each` 查看每次输入后的状态，用 `--bmp` 输出最后的 192×64 LCD 帧。以下示例依次导出 HOME、计算、矩阵编辑与数表画面。
+LCD 顶部的状态图标随窗口缩放。图标下方是与实机同样的 192×63 点阵。
+
+### CLI 批量按键
+
+在解压好的发布包目录打开 PowerShell。CLI 每次调用使用独立的临时会话。`--each` 返回逐步 JSON，`--bmp` 导出最后一帧 192×64 原始显存。BMP 的第一行保存状态位，供像素检查。
 
 ```powershell
 New-Item -ItemType Directory -Force tmp | Out-Null
-$sim = 'pc_simulator/build_current/d991_sim_cli.exe'
+$sim = '.\d991_sim_cli.exe'
+& $sim --each 1 + 2 EXE
 & $sim --bmp tmp/home.bmp MENU
 & $sim --bmp tmp/calculation.bmp FRAC SQRT 3 SQUARE + 4 SQUARE RIGHT + '(' 1 + 2 ')' SQUARE DOWN 1 + FRAC 1 DOWN 4 RIGHT RIGHT EXE
 & $sim --bmp tmp/matrix.bmp MENU 4 1 2 2 2 EXE 1 EXE 1 EXE 1 EXE
-& $sim --bmp tmp/table.bmp MENU 7 X SQUARE EXE EXE NEG 1 EXE 1 EXE . 5 EXE EXE
+& $sim --bmp tmp/table.bmp MENU 7 X SQUARE EXE EXE NEG 1 EXE 1 EXE . 5 EXE EXE DOWN
 ```
+
+如果在源码目录运行，使用 `pc_simulator/run_simulator.cmd` 构建并启动桌面版。CLI 位于 `pc_simulator/build_current/`。 [源码构建、时序和日志](../pc_simulator/README.md)
 
 ## 常见问题
 
@@ -188,6 +226,7 @@ $sim = 'pc_simulator/build_current/d991_sim_cli.exe'
 | SOLVE 失败或只得到一个根 | 检查定义域、初值及残差。可换初值重试，或对 2–4 次多项式使用多项式入口 |
 | 看不到控制工程图形 | 在支持绘图的解答页按 `=`。图形被平移出屏时按 `DEL` 恢复视窗，按 `SHIFT` 或 `CALC` 查看图上操作 |
 | 实机屏幕过浅或按键无响应 | 确认电源，按 ON，进入系统设置调整对比度。硬件排查见[硬件手册](hardware/D991_HARDWARE_MANUAL.md) |
-| 模拟器启动失败 | 核对 QEMU 和本机依赖，按[模拟器说明](../pc_simulator/README.md)重新构建并查看 `build_current/logs/` |
+| 模拟器启动失败 | 确认 ZIP 已完整解压、目录可写、`qemu-system-arm --version` 可执行。桌面版日志位于 EXE 同级的 `logs/` |
+| 模拟器运行后界面语言或设置复原 | 确认启动的是原目录中的模拟器，并检查该目录中的 `calculator-flash.bin`。CLI 使用临时会话 |
 
 各功能与 fx-991CW 的实现差异见[功能对照表](ui/FX991CW_FUNCTIONS.md)。构建、源码布局、硬件和开发说明见[文档索引](DOCUMENTATION.md)。

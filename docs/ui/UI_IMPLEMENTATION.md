@@ -120,10 +120,10 @@ TABLE、EQUATION、INEQUALITY、RATIO。修改图标
   选择、A–F 字符、位运算与 d/h/b/o 单值前缀。
 - 错误、空表达式、输入溢出和暂不可用操作均显示反馈。
 
-`SHIFT + AC` 使 UI 进入待机并熄灭 LCD；此时所有矩阵按键都不会改变状态。熄屏前先播放固定的
-CASIO 标淡出卡（8 步、约 0.6 s）：帧由 `tools/generate_shutdown_frames.py` 从
-`assets/branding/casio_logo_source.png`（模拟器取模）二值化到 192×64 后按 RLE 烧进
-`driver/d991_shutdown_frames.h`，固件只解码播放，运行时不再绘制。实体 ON 键不属于矩阵，直接拉低
+`SHIFT + AC` 触发关机。熄屏前显示一张关机画面，停留 660 ms。
+`tools/generate_shutdown_frames.py` 将 `assets/branding/casio_logo_source.png` 中
+fx-991CN X 关机瞬间的 192×63 点阵逐像素写入 D991 图形区，顶部图标行留空。
+固件从 `driver/d991_shutdown_frames.h` 解码该帧后进入待机。实体 ON 键直接拉低
 F407 `NRST` 并触发硬复位；PC 模拟器以独立硬复位事件模拟该行为。硬复位重新执行启动流程，不是 UI 软件动作，也不等同于恢复出厂设置。
 
 ## 高级应用页面

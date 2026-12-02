@@ -33,13 +33,13 @@ D991 STM32 是一台基于得力 D991 改造的图形科学计算器。它复用
 | --- | --- |
 | ![D991 控制工程首页](docs/images/d991-control-menu.png) | ![Q10 幅值图，纵轴为 dB，横轴为 rad/s](docs/images/d991-control-bode.png) |
 
-图片由 QEMU 运行固件后直接导出 LCD 帧。逐键操作见[完整使用手册](docs/USER_GUIDE.md)，频响示例见[从题目到图形](docs/USER_GUIDE.md#从题目到图形)。
+图片由 Windows 模拟器运行 QEMU 固件并绘制 LCD 状态图标。逐键操作见[完整使用手册](docs/USER_GUIDE.md)，频响示例见[从题目到图形](docs/USER_GUIDE.md#从题目到图形)。
 
 ## 实际使用
 
 - **科学计算** — HOME 中的 `1`–`9` 和 `A` 依次进入计算、复数、基数、矩阵、向量、统计、函数数表、方程与函数、不等式、比例。
 - **控制工程** — 按 `ALPHA → SHIFT → =` 打开。可查拉氏变换与二阶指标，计算稳态误差、用劳斯判据求稳定范围，或从传递函数绘制频响。解答展示模型、公式、参数代入和结论。 [课程覆盖](docs/control/CONTROL_ENGINEERING.md) · [解题手册](docs/control/CONTROL_ENGINEERING_WORKED_SOLUTIONS.md)
-- **桌面体验** — Windows QEMU 模拟器运行同一套固件主循环，支持键盘操作、批量按键和像素帧导出。 [模拟器用法](pc_simulator/README.md)
+- **桌面体验** — Windows QEMU 模拟器运行同一套固件主循环，支持键盘操作、批量按键和像素帧导出。 [下载固件与 Windows 模拟器](https://github.com/BH4GMI/d991-stm32f407/releases/latest) · [模拟器用法](pc_simulator/README.md)
 
 ## 构建与验证
 

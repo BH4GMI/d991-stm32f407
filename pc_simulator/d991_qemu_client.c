@@ -122,12 +122,12 @@ static bool qmp_system_reset(void)
     return ok;
 }
 
-static bool executable_directory(void)
+static bool executable_directory(char path[MAX_PATH])
 {
-    DWORD length = GetModuleFileNameA(NULL, base_directory, (DWORD)sizeof(base_directory));
+    DWORD length = GetModuleFileNameA(NULL, path, MAX_PATH);
     char *separator;
-    if (length == 0u || length >= sizeof(base_directory)) return false;
-    separator = strrchr(base_directory, '\\');
+    if (length == 0u || length >= MAX_PATH) return false;
+    separator = strrchr(path, '\\');
     if (separator == NULL) return false;
     *separator = '\0';
     return true;
@@ -679,6 +679,8 @@ bool d991_sim_init_in_directory(const char *directory)
     WSADATA winsock;
     uint16_t serial_port, qmp_port;
     if (initialized) return true;
+    char program_directory[MAX_PATH];
+    if (!executable_directory(program_directory)) return false;
     if (!locks_initialized) {
         InitializeCriticalSection(&state_lock);
         InitializeCriticalSection(&send_lock);
@@ -691,17 +693,14 @@ bool d991_sim_init_in_directory(const char *directory)
     last_fault[0] = '\0';
     fault_last_press = 0u;
     observation_count = 0u;
-    if (directory != NULL) {
-        if (strlen(directory) >= sizeof(base_directory)) return false;
-        strcpy(base_directory, directory);
-    } else if (!executable_directory()) {
-        return false;
-    }
+    const char *session_directory = directory == NULL ? program_directory : directory;
+    if (strlen(session_directory) >= sizeof(base_directory)) return false;
+    strcpy(base_directory, session_directory);
     if (!prepare_flash_image() ||
         WSAStartup(MAKEWORD(2, 2), &winsock) != 0) return false;
     char packaged_firmware[MAX_PATH];
     const char *firmware_path = D991_QEMU_ELF_PATH;
-    if (join_path(packaged_firmware, sizeof(packaged_firmware), base_directory, "firmware\\D991_F407_QEMU.elf") &&
+    if (join_path(packaged_firmware, sizeof(packaged_firmware), program_directory, "firmware\\D991_F407_QEMU.elf") &&
         GetFileAttributesA(packaged_firmware) != INVALID_FILE_ATTRIBUTES) {
         firmware_path = packaged_firmware;
     }

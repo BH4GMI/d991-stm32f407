@@ -81,7 +81,7 @@ add_executable(d991_pc_simulator WIN32
 d991_qemu_client(d991_pc_simulator)
 target_include_directories(d991_pc_simulator PRIVATE ${IMGUI_DIR} ${IMGUI_DIR}/backends)
 target_compile_definitions(d991_pc_simulator PRIVATE UNICODE _UNICODE)
-target_link_options(d991_pc_simulator PRIVATE -static-libgcc -static-libstdc++)
+target_link_options(d991_pc_simulator PRIVATE -static)
 set_source_files_properties(main.cpp PROPERTIES COMPILE_OPTIONS "-Werror")
 set_source_files_properties(
     ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp
