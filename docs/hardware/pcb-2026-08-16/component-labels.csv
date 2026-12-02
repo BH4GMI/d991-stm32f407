@@ -1,120 +1,120 @@
-﻿reference,side,annotation,source
-BAT,B,BAT-HLD-008-SMT-TR,2026-08-14 review list
-C1,B,C0603  100nF,2026-08-14 review list
-C2,B,C0603  100nF,2026-08-14 review list
-C3,B,C0603  100nF,2026-08-14 review list
-C4,B,C0603  100nF,2026-08-14 review list
-C5,B,C0603  100nF,2026-08-14 review list
-C6,B,C0603  100nF,2026-08-14 review list
-C7,B,C0603  1µF,2026-08-14 review list
-C8,B,C0603  100nF,2026-08-14 review list
-C9,B,C0603  100nF,2026-08-14 review list
-C10,B,C0603  100nF,2026-08-14 review list
-C11,B,C0603  100nF,2026-08-14 review list
-C12,B,C0603  100nF,2026-08-14 review list
-C13,B,C0603  1µF,2026-08-14 review list
-C14,B,C0603  100nF,2026-08-14 review list
-C15,B,C0603  100nF,2026-08-14 review list
-C16,B,C0603  100nF,2026-08-14 review list
-C17,B,C0603  100nF,2026-08-14 review list
-C18,B,C0603  100nF,2026-08-14 review list
-C19,B,C0603  100nF,2026-08-14 review list
-C20,B,C0603  100nF,2026-08-14 review list
-C21,B,C0603  1µF,2026-08-14 review list
-C22,B,C0603  1µF,2026-08-14 review list
-C23,B,C0603  100nF,2026-08-14 review list
-C24,B,C0603  1µF,2026-08-14 review list
-C25,B,C0603  100nF,2026-08-14 review list
-C26,B,C0603  2.2µF,2026-08-14 review list
-C27,B,C0603  2.2µF,2026-08-14 review list
-C28,B,C0603  100nF,2026-08-14 review list
-C29,B,C0603  100nF,2026-08-14 review list
-C30,B,C0603  100nF,2026-08-14 review list
-C31,B,C0603  100nF,2026-08-14 review list
-C32,B,C0603  22µF,2026-08-14 review list
-C33,B,C0603  22µF,2026-08-14 review list
-CARD1,B,TF-002T-15,2026-08-14 review list
-CON1,B,FPC-30PIN-0.8MM,2026-08-14 review list
-D1,B,CH412K,2026-08-14 review list
-J1,B,P125-1106A0BR138A1,2026-08-14 review list
-K1,T,600-518S-250,2026-08-14 review list
-K1RES,T,600-518S-250,2026-08-14 review list
-K2,T,600-518S-250,2026-08-14 review list
-K3,T,600-518S-250,2026-08-14 review list
-K4,T,600-518S-250,2026-08-14 review list
-K5,T,600-518S-250,2026-08-14 review list
-K6,T,600-518S-250,2026-08-14 review list
-K7,T,600-518S-250,2026-08-14 review list
-K8,T,600-518S-250,2026-08-14 review list
-K9,T,600-518S-250,2026-08-14 review list
-K10,T,600-518S-250,2026-08-14 review list
-K11,T,600-518S-250,2026-08-14 review list
-K12,T,600-518S-250,2026-08-14 review list
-K13,T,600-518S-250,2026-08-14 review list
-K14,T,600-518S-250,2026-08-14 review list
-K15,T,600-518S-250,2026-08-14 review list
-K16,T,600-518S-250,2026-08-14 review list
-K17,T,600-518S-250,2026-08-14 review list
-K18,T,600-518S-250,2026-08-14 review list
-K19,T,600-518S-250,2026-08-14 review list
-K20,T,600-518S-250,2026-08-14 review list
-K21,T,600-518S-250,2026-08-14 review list
-K22,T,600-518S-250,2026-08-14 review list
-K23,T,600-518S-250,2026-08-14 review list
-K24,T,600-518S-250,2026-08-14 review list
-K25,T,600-518S-250,2026-08-14 review list
-K26,T,600-518S-250,2026-08-14 review list
-K27,T,600-518S-250,2026-08-14 review list
-K28,T,600-518S-250,2026-08-14 review list
-K29,T,600-518S-250,2026-08-14 review list
-K30,T,600-518S-250,2026-08-14 review list
-K31,T,600-518S-250,2026-08-14 review list
-K32,T,600-518S-250,2026-08-14 review list
-K33,T,600-518S-250,2026-08-14 review list
-K34,T,600-518S-250,2026-08-14 review list
-K35,T,600-518S-250,2026-08-14 review list
-K36,T,600-518S-250,2026-08-14 review list
-K37,T,600-518S-250,2026-08-14 review list
-K38,T,600-518S-250,2026-08-14 review list
-K39,T,600-518S-250,2026-08-14 review list
-K40,T,600-518S-250,2026-08-14 review list
-K41,T,600-518S-250,2026-08-14 review list
-K42,T,600-518S-250,2026-08-14 review list
-K43,T,600-518S-250,2026-08-14 review list
-K44,T,600-518S-250,2026-08-14 review list
-K45,T,600-518S-250,2026-08-14 review list
-K46,T,600-518S-250,2026-08-14 review list
-K47,T,600-518S-250,2026-08-14 review list
-K48,T,600-518S-250,2026-08-14 review list
-K49,T,600-518S-250,2026-08-14 review list
-R1,B,R0603  47kΩ,2026-08-14 review list
-R2,B,R0603  47kΩ,2026-08-14 review list
-R3,B,R0603  10kΩ,2026-08-14 review list
-R4,B,R0603  10kΩ,2026-08-14 review list
-R5,B,R0603  10kΩ,2026-08-14 review list
-R6,B,R0603  10kΩ,2026-08-14 review list
-R7,B,R0603  10kΩ,2026-08-14 review list
-R8,B,R0603  47kΩ,2026-08-14 review list
-R9,B,R0603  10kΩ,2026-08-14 review list
-R10,B,R0603  10kΩ,2026-08-14 review list
-R11,B,R0603  22Ω,2026-08-14 review list
-R12,B,R0603  22Ω,2026-08-14 review list
-R13,B,R0603  10kΩ,2026-08-14 review list
-R14,B,R0603  10kΩ,2026-08-14 review list
-R15,B,R0603  22Ω,2026-08-14 review list
-R16,B,R0603  10kΩ,2026-08-14 review list
-R18,B,R0603  47kΩ,2026-08-14 review list
-R19,B,Unverified,unverified
-R20,B,Unverified,unverified
-R21,B,Unverified,unverified
-R22,B,Unverified,unverified
-R23,B,Unverified,unverified
-R24,B,Unverified,unverified
-U1,B,STM32F407VGT6,2026-08-14 review list
-U2,B,GC433-TC038,2026-08-14 review list
-U3,B,TLV70015DDCR,2026-08-14 review list
-U4,B,AP2112K-3.3TRG1(MS),2026-08-14 review list
-U5,B,74AXP8T245PWJ,2026-08-14 review list
-U6,B,AT24C256CDGKRG,2026-08-14 review list
-U7,B,74AXP8T245PWJ,2026-08-14 review list
-U9,B,GT21L16S2W  (ref.),hardware manual and SPI3 pin mapping
+﻿reference,side,annotation,source,ic_population,firmware_note
+BAT,B,BAT-HLD-008-SMT-TR,2026-08-14 review list,,
+C1,B,C0603  100nF,2026-08-14 review list,,
+C2,B,C0603  100nF,2026-08-14 review list,,
+C3,B,C0603  100nF,2026-08-14 review list,,
+C4,B,C0603  100nF,2026-08-14 review list,,
+C5,B,C0603  100nF,2026-08-14 review list,,
+C6,B,C0603  100nF,2026-08-14 review list,,
+C7,B,C0603  1µF,2026-08-14 review list,,
+C8,B,C0603  100nF,2026-08-14 review list,,
+C9,B,C0603  100nF,2026-08-14 review list,,
+C10,B,C0603  100nF,2026-08-14 review list,,
+C11,B,C0603  100nF,2026-08-14 review list,,
+C12,B,C0603  100nF,2026-08-14 review list,,
+C13,B,C0603  1µF,2026-08-14 review list,,
+C14,B,C0603  100nF,2026-08-14 review list,,
+C15,B,C0603  100nF,2026-08-14 review list,,
+C16,B,C0603  100nF,2026-08-14 review list,,
+C17,B,C0603  100nF,2026-08-14 review list,,
+C18,B,C0603  100nF,2026-08-14 review list,,
+C19,B,C0603  100nF,2026-08-14 review list,,
+C20,B,C0603  100nF,2026-08-14 review list,,
+C21,B,C0603  1µF,2026-08-14 review list,,
+C22,B,C0603  1µF,2026-08-14 review list,,
+C23,B,C0603  100nF,2026-08-14 review list,,
+C24,B,C0603  1µF,2026-08-14 review list,,
+C25,B,C0603  100nF,2026-08-14 review list,,
+C26,B,C0603  2.2µF,2026-08-14 review list,,
+C27,B,C0603  2.2µF,2026-08-14 review list,,
+C28,B,C0603  100nF,2026-08-14 review list,,
+C29,B,C0603  100nF,2026-08-14 review list,,
+C30,B,C0603  100nF,2026-08-14 review list,,
+C31,B,C0603  100nF,2026-08-14 review list,,
+C32,B,C0603  22µF,2026-08-14 review list,,
+C33,B,C0603  22µF,2026-08-14 review list,,
+CARD1,B,TF-002T-15,2026-08-14 review list,,
+CON1,B,FPC-30PIN-0.8MM,2026-08-14 review list,,
+D1,B,CH412K,2026-08-14 review list,Optional,No dedicated firmware support
+J1,B,P125-1106A0BR138A1,2026-08-14 review list,,
+K1,T,600-518S-250,2026-08-14 review list,,
+K1RES,T,600-518S-250,2026-08-14 review list,,
+K2,T,600-518S-250,2026-08-14 review list,,
+K3,T,600-518S-250,2026-08-14 review list,,
+K4,T,600-518S-250,2026-08-14 review list,,
+K5,T,600-518S-250,2026-08-14 review list,,
+K6,T,600-518S-250,2026-08-14 review list,,
+K7,T,600-518S-250,2026-08-14 review list,,
+K8,T,600-518S-250,2026-08-14 review list,,
+K9,T,600-518S-250,2026-08-14 review list,,
+K10,T,600-518S-250,2026-08-14 review list,,
+K11,T,600-518S-250,2026-08-14 review list,,
+K12,T,600-518S-250,2026-08-14 review list,,
+K13,T,600-518S-250,2026-08-14 review list,,
+K14,T,600-518S-250,2026-08-14 review list,,
+K15,T,600-518S-250,2026-08-14 review list,,
+K16,T,600-518S-250,2026-08-14 review list,,
+K17,T,600-518S-250,2026-08-14 review list,,
+K18,T,600-518S-250,2026-08-14 review list,,
+K19,T,600-518S-250,2026-08-14 review list,,
+K20,T,600-518S-250,2026-08-14 review list,,
+K21,T,600-518S-250,2026-08-14 review list,,
+K22,T,600-518S-250,2026-08-14 review list,,
+K23,T,600-518S-250,2026-08-14 review list,,
+K24,T,600-518S-250,2026-08-14 review list,,
+K25,T,600-518S-250,2026-08-14 review list,,
+K26,T,600-518S-250,2026-08-14 review list,,
+K27,T,600-518S-250,2026-08-14 review list,,
+K28,T,600-518S-250,2026-08-14 review list,,
+K29,T,600-518S-250,2026-08-14 review list,,
+K30,T,600-518S-250,2026-08-14 review list,,
+K31,T,600-518S-250,2026-08-14 review list,,
+K32,T,600-518S-250,2026-08-14 review list,,
+K33,T,600-518S-250,2026-08-14 review list,,
+K34,T,600-518S-250,2026-08-14 review list,,
+K35,T,600-518S-250,2026-08-14 review list,,
+K36,T,600-518S-250,2026-08-14 review list,,
+K37,T,600-518S-250,2026-08-14 review list,,
+K38,T,600-518S-250,2026-08-14 review list,,
+K39,T,600-518S-250,2026-08-14 review list,,
+K40,T,600-518S-250,2026-08-14 review list,,
+K41,T,600-518S-250,2026-08-14 review list,,
+K42,T,600-518S-250,2026-08-14 review list,,
+K43,T,600-518S-250,2026-08-14 review list,,
+K44,T,600-518S-250,2026-08-14 review list,,
+K45,T,600-518S-250,2026-08-14 review list,,
+K46,T,600-518S-250,2026-08-14 review list,,
+K47,T,600-518S-250,2026-08-14 review list,,
+K48,T,600-518S-250,2026-08-14 review list,,
+K49,T,600-518S-250,2026-08-14 review list,,
+R1,B,R0603  47kΩ,2026-08-14 review list,,
+R2,B,R0603  47kΩ,2026-08-14 review list,,
+R3,B,R0603  10kΩ,2026-08-14 review list,,
+R4,B,R0603  10kΩ,2026-08-14 review list,,
+R5,B,R0603  10kΩ,2026-08-14 review list,,
+R6,B,R0603  10kΩ,2026-08-14 review list,,
+R7,B,R0603  10kΩ,2026-08-14 review list,,
+R8,B,R0603  47kΩ,2026-08-14 review list,,
+R9,B,R0603  10kΩ,2026-08-14 review list,,
+R10,B,R0603  10kΩ,2026-08-14 review list,,
+R11,B,R0603  22Ω,2026-08-14 review list,,
+R12,B,R0603  22Ω,2026-08-14 review list,,
+R13,B,R0603  10kΩ,2026-08-14 review list,,
+R14,B,R0603  10kΩ,2026-08-14 review list,,
+R15,B,R0603  22Ω,2026-08-14 review list,,
+R16,B,R0603  10kΩ,2026-08-14 review list,,
+R18,B,R0603  47kΩ,2026-08-14 review list,,
+R19,B,Unverified,unverified,,
+R20,B,Unverified,unverified,,
+R21,B,Unverified,unverified,,
+R22,B,Unverified,unverified,,
+R23,B,Unverified,unverified,,
+R24,B,Unverified,unverified,,
+U1,B,STM32F407VGT6,2026-08-14 review list,Required,
+U2,B,GC433-TC038,2026-08-14 review list,Optional,No dedicated firmware support
+U3,B,TLV70015DDCR,2026-08-14 review list,Optional,No dedicated firmware support
+U4,B,AP2112K-3.3TRG1(MS),2026-08-14 review list,Optional,No dedicated firmware support
+U5,B,74AXP8T245PWJ,2026-08-14 review list,Required,
+U6,B,AT24C256CDGKRG,2026-08-14 review list,Optional,No dedicated firmware support
+U7,B,74AXP8T245PWJ,2026-08-14 review list,Required,
+U9,B,GT21L16S2W  (ref.),hardware manual and SPI3 pin mapping,Optional,No dedicated firmware support
