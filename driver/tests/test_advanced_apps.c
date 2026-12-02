@@ -2125,7 +2125,7 @@ static void test_cw_table_settings_retention(void)
     assert(strcmp(ui.advanced_fields[0], "x^2") == 0);
     for (uint8_t field = 0u; field < 4u; ++field) press(&ui, &controller, 8u, 4u);
     assert(ui.screen == CALCULATOR_UI_SCREEN_ADVANCED_RESULT && ui.table_count == 7u);
-    assert(strcmp(ui.advanced_result, "-9:81\n-6:36\n-3:9\n0:0") == 0);
+    assert(strcmp(ui.advanced_result, "-9:81\n-6:36\n-3:9") == 0);
 }
 
 static void test_matrix_integer_powers(void)

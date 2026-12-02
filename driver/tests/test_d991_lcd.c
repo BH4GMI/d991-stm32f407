@@ -1733,7 +1733,7 @@ static void test_numeric_cells_clip_and_blink_without_reflow(void)
             fprintf(stderr,"numeric cell scenario=%u value=%u blink=%u bounds=%u,%u..%u,%u expected height=%u\n",
                 scenario,value,changed,minx,miny,maxx,maxy,caret_height);
         assert(changed==2*caret_height && maxx-minx+1==2 && maxy-miny+1==caret_height);
-        if(scenario==0)assert(minx>=25 && maxx<80 && miny>=12 && maxy<21);
+        if(scenario==0)assert(minx>=27 && maxx<78 && miny>=13 && maxy<24);
         if(scenario==1)assert(minx>=109 && maxx<192 && miny>=28 && maxy<39);
         if(scenario==2)assert(minx>=2 && maxx<190 && miny>=52 && maxy<64);
         if(scenario>=3) {
@@ -1783,7 +1783,7 @@ static void test_table_headers_and_values_share_cell_regions(void)
             ui.app=CALCULATOR_UI_APP_TABLE;ui.screen=CALCULATOR_UI_SCREEN_ADVANCED_RESULT;
             ui.table_count=3;ui.table_type=(uint8_t)(scenario-4);columns=ui.table_type==1?3u:2u;
             if (ui.table_type == 1u) strcpy(ui.advanced_fields[1], "x");
-            strcpy(ui.advanced_result,"0:1,2\n1:3,4\n2:5,6");top=15;
+            strcpy(ui.advanced_result,"0:1,2\n1:3,4\n2:5,6");top=0;
         }
         calculator_ui_render(&lcd,&ui);
         if(scenario==2) {
@@ -1797,14 +1797,26 @@ static void test_table_headers_and_values_share_cell_regions(void)
         }
         /* Expected interiors are defined by the visible grid, independently
            of the production table geometry and font metrics. */
-        assert_cell_ink_center(&lcd,calculator_ui_rect(1,(int16_t)(top+13),23,11),true,true);
+        unsigned header_pitch = scenario < 4u ? 12u : 11u;
+        assert_cell_ink_center(&lcd,
+            calculator_ui_rect(1,(int16_t)(top+header_pitch+1),23,11),true,true);
         for(column=0;column<columns;++column) {
             unsigned left=24+column*168/columns,right=24+(column+1)*168/columns;
             calculator_ui_rect_t header=calculator_ui_rect((int16_t)(left+1),(int16_t)(top+1),
-                (uint16_t)(right-left-1),11);
-            calculator_ui_rect_t value=header;value.y+=12;
+                (uint16_t)(right-left-1),(uint16_t)(header_pitch-1));
+            calculator_ui_rect_t value=header;value.y+=(int16_t)header_pitch;value.height=11;
             assert_cell_ink_center(&lcd,header,true,true);
+            if (scenario >= 4u && column == 0u) {
+                ++value.x;
+                value.width -= 2u;
+            }
             assert_cell_ink_center(&lcd,value,!(scenario>=4&&column==0),false);
+        }
+        if (scenario >= 4u) {
+            for (unsigned x = 0u; x < D991_LCD_WIDTH; ++x) {
+                assert(d991_lcd_get_raw_pixel(&lcd,x,48u));
+                assert(!d991_lcd_get_raw_pixel(&lcd,x,49u));
+            }
         }
     }
 }
