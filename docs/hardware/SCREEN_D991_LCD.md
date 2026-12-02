@@ -2,7 +2,7 @@
 
 2026-11-19 固件写入并恢复运行，LCD 面板显示与按键未做该轮实机验收。清理后的固件已通过帧基线回归和 LCD 诊断镜像构建，实机范围见[验证记录](../DOCUMENTATION.md#验证与实机记录)。
 
-来源：[得力991CN计算器-LCD屏幕逆向](https://www.cnblogs.com/yanye0xcc/p/16349783.html)，访问日期 2026-08-13。
+屏幕规格、FPC 引脚、显存组织和图标索引参考 Yanye 的《得力991CN计算器-LCD屏幕逆向》。原文采用 Apache License 2.0 许可。本文按 D991 项目的硬件和固件实现整理，并补充了本项目的验证记录。[博客原文](https://www.cnblogs.com/yanye0xcc/p/16349783.html)（访问于 2026-08-13） · [Apache-2.0 许可全文](../licenses/Apache-2.0.txt)
 
 ## 已确认规格
 

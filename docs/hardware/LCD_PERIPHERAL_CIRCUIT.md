@@ -1,8 +1,6 @@
 # D991CN LCD 电路说明
 
-本文档依据博客《得力991CN计算器-LCD屏幕逆向》的全文、原理图、逻辑分析图、代码和本项目实拍 PCB 整理。
-
-原文：https://www.cnblogs.com/yanye0xcc/p/16349783.html
+本文整理自 Yanye 的《得力991CN计算器-LCD屏幕逆向》，并补充了本项目的 PCB 实拍观察与接线建议。原文采用 Apache License 2.0 许可。[博客原文](https://www.cnblogs.com/yanye0xcc/p/16349783.html) · [Apache-2.0 许可全文](../licenses/Apache-2.0.txt)
 
 ## 1. 证据边界
 
